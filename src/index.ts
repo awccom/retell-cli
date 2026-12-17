@@ -19,6 +19,10 @@ import {
 import { searchTranscriptsCommand } from "./commands/transcripts/search";
 import { listAgentsCommand } from "./commands/agents/list";
 import { agentInfoCommand } from "./commands/agents/info";
+import {
+  getAgentRootCommand,
+  updateAgentRootCommand,
+} from "./commands/agents/root";
 import { createAgentCommand } from "./commands/agents/create";
 import { deleteAgentCommand } from "./commands/agents/delete";
 import { agentVersionsCommand } from "./commands/agents/versions";
@@ -462,6 +466,26 @@ Examples:
       fields: options.fields,
     });
   });
+
+agents
+  .command("get-root <agent_id>")
+  .description("Read settings shared by all agent versions and the quoted ETag")
+  .action(getAgentRootCommand);
+
+agents
+  .command("update-root <agent_id>")
+  .description(
+    "Patch shared environment tags without publishing or editing a draft",
+  )
+  .requiredOption(
+    "--if-match <etag>",
+    "Exact ETag from agents get-root, including double quotes",
+  )
+  .requiredOption(
+    "--tags <json>",
+    "Changes keyed by tag name (JSON or @file); null deletes a custom tag",
+  )
+  .action(updateAgentRootCommand);
 
 agents
   .command("create")
