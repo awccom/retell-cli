@@ -78,6 +78,7 @@ import { rerunCallAnalysisCommand } from "./commands/calls/rerun-analysis";
 import { deleteCallCommand } from "./commands/calls/delete";
 import { stopCallCommand } from "./commands/calls/stop";
 import { createBatchCallCommand } from "./commands/batch-calls/create";
+import { registerCampaignCommands } from "./commands/campaigns/inspect";
 import { listExportRequestsCommand } from "./commands/export-requests/list";
 import { listLlmsCommand } from "./commands/llms/list";
 import { getLlmCommand } from "./commands/llms/get";
@@ -1914,6 +1915,8 @@ Examples:
   .action(async (options) => {
     await listExportRequestsCommand(options);
   });
+
+registerCampaignCommands(program);
 
 // Batch Calls commands
 const batchCalls = program

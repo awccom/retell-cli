@@ -991,6 +991,23 @@ retell calls delete call_abc123
 
 `calls update` accepts `--metadata`, `--custom-attributes`, `--data-storage-setting`, and `--fields`. Retell restricts this endpoint to ended calls. Dynamic-variable changes belong to Retell's live-call API, which this CLI intentionally does not expose.
 
+### Campaigns and enrollments (read-only)
+
+Unlike `batch-calls` (one-off calls), a dialer campaign runs a sequence and tracks each enrollment. The commands below only inspect state.
+
+```bash
+retell campaigns list --filter '{"status":{"type":"enum","op":"in","value":["running"]}}' --sort-order descending --fields campaign_id,status
+retell campaigns get camp_abc --fields name,sequence
+retell campaigns status camp_abc
+retell campaign-contacts list camp_abc --sort-order desc --fields campaign_contact_id,stage
+retell campaign-contacts get camp_abc enrollment_xyz --fields stage,connected
+retell campaign-contacts status camp_abc enrollment_xyz
+```
+
+Use `campaign_contact_id` from the enrollment list, **not** `contact_id`. `status` and `--fields` limit displayed output only. The CLI still retrieves full records, which may contain personal data and conversation history. For both lists, repeat the same filters and sort with `--pagination-key <pagination_key>` while `has_more` is true. Enrollment `total` counts all matching records, not just the current page.
+
+**Lifecycle operations not implemented:** The SDK can create a draft only by omitting `schedule_type`; including it can launch the campaign during creation. Creation, editing, duplication, validation, upload-and-launch, number purchases, launch/pause/resume/stop, deletion and stopping individual enrollments are outside these commands.
+
 ### Batch Calls
 
 Batch outbound calling is outside this CLI's intended assistant workflow. Do not use `retell batch-calls create` unless the account owner explicitly approves a one-off exception.
