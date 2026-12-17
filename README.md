@@ -930,7 +930,7 @@ retell transcripts analyze <call_id> --hotspots-only
 
 ### Calls (ended-call administration)
 
-Call listing and retrieval stay under `transcripts`. This CLI is not intended to initiate outbound calls or drive live-call runtime behavior. Avoid `calls create-phone`, `calls create-web`, `calls register-phone`, and `batch-calls create` in normal assistant workflows unless Devon explicitly asks for a one-off exception.
+Call listing and retrieval stay under `transcripts`. This CLI is not intended to initiate outbound calls or drive live-call runtime behavior. Avoid `calls create-phone`, `calls create-web`, `calls register-phone`, and `batch-calls create` in normal assistant workflows unless the account owner explicitly asks for a one-off exception.
 
 Use `calls` for existing-call administration:
 
@@ -950,7 +950,7 @@ retell calls delete call_abc123
 
 ### Batch Calls
 
-Batch outbound calling is outside this CLI's intended assistant workflow. Do not use `retell batch-calls create` unless Devon explicitly approves a one-off exception.
+Batch outbound calling is outside this CLI's intended assistant workflow. Do not use `retell batch-calls create` unless the account owner explicitly approves a one-off exception.
 
 ### LLMs
 

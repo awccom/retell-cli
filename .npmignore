@@ -10,6 +10,9 @@ vitest.config.ts
 .retellrc.json
 *.log
 
+.retell-prompts/
+logs/
+
 # Git files
 .git
 .github
