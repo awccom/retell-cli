@@ -7,6 +7,7 @@
 
 import { readFileSync, existsSync } from "fs";
 import { getRetellClient } from "../../services/retell-client";
+import { assertLlmEditAllowed } from "../../services/multi-prompt";
 import {
   resolveToolsSource,
   getAllToolNames,
@@ -110,6 +111,7 @@ export async function importToolsCommand(
 
       // Get current LLM config
       const llm = await client.llm.retrieve(source.llmId);
+      assertLlmEditAllowed(llm);
 
       // Prepare updated tools arrays
       let generalTools = [...(llm.general_tools ?? [])];

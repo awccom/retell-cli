@@ -344,6 +344,31 @@ retell agents publish agent_123abc --version 15 \
 
 ### Prompts
 
+#### Moving a multi-prompt agent to conversation flow
+
+[Retell ended multi-prompt creation on December 15, 2026](https://docs.retellai.com/deprecation-notice/2026/12-15_multi_prompt_agents), including imports and duplication. `llms create --file` rejects populated `states` or `starting_state`. You cannot add a first state to a single-prompt LLM. For new work, use a single prompt or `retell flows create --help`.
+
+You can still edit an existing multi-prompt LLM until February 1, 2027 (the CLI uses midnight UTC). Keep every `states/*.md` file and its name when editing text: `prompts update` copies tools and edges from the matching remote state. Raw `llms update --file` replaces the entire `states` array if supplied; include all states, tools and edges, and check `starting_state`.
+
+1. In the Retell dashboard, choose **Convert to conversation flow** or **Open converted agent**. Manual conversion creates a copy with a **new agent ID**. The CLI never converts an agent or switches phone numbers. Retell plans to migrate remaining agents after editing ends.
+2. Inspect both engines. Replace these IDs and version numbers with the values from each agent's `response_engine`, not its agent version. Keep the output private; tool configurations can contain credentials.
+
+```bash
+retell agent get agent_original --fields response_engine
+retell llms get llm_original --version 3 --fields starting_state,states,general_tools
+retell agent get agent_converted --fields response_engine
+retell flows get cf_converted --engine-version 1 --fields start_node_id,nodes,tools,components
+```
+
+3. Match the starting state to the start node, then check each state's prompt, transition conditions and destinations, and general and state-specific tools against the flow's instructions, edges and tool references. Review conversion warnings and test each route before switching phone numbers or updating integrations that use the old agent ID.
+4. Keep the old pull for comparison. Pull the **current target agent** into a new, unused base directory. Reapply text edits to `global_prompt.md` or the appropriate instructions in `nodes.json` without replacing the converted nodes, edge destinations or tool IDs. Preview before writing:
+
+```bash
+retell prompts pull agent_converted --output ./fresh-prompts
+retell prompts diff agent_converted --source ./fresh-prompts
+retell prompts update agent_converted --source ./fresh-prompts --dry-run
+```
+
 #### `retell prompts pull <agent_id> [options]`
 
 Download agent prompts to local files in `<dir>/<agent_id>/` (`metadata.json` plus `general_prompt.md`, `begin_message.txt`, and `states/` for Retell LLM agents, or `global_prompt.md` and `nodes.json` for conversation flows).
@@ -403,9 +428,11 @@ Update agent prompts from the local files written by `prompts pull`.
 **Options:**
 - `-s, --source <dir>` - Base directory containing `<agent_id>/` from a previous pull (default: `.retell-prompts`)
 - `--dry-run` - Preview changes without applying them
-- `--force` - Overwrite remote prompts even if they changed since the last pull
+- `--force` - Overwrite changed prompts on the same response engine only
 
-If the remote prompts were modified after your last pull (for example, edited in the Retell dashboard), `update` fails with `REMOTE_CHANGED` instead of overwriting them. Run `prompts diff` to compare, `prompts pull` to sync (this overwrites local files), or pass `--force` to overwrite the remote. `--dry-run` reports the conflict as `remote_conflict`. The agent being repointed to a different LLM or conversation flow is also reported as `REMOTE_CHANGED` (reason `resource_changed`). Retell has no compare-and-set, so an edit made in the moment between the check and the write can still be overwritten.
+If the remote prompts were modified after your last pull (for example, edited in the Retell dashboard), `update` fails with `REMOTE_CHANGED` instead of overwriting them. Run `prompts diff` to compare, `prompts pull` to sync (this overwrites local files), or pass `--force` to overwrite the remote. `--dry-run` reports the conflict as `remote_conflict`. Retell has no compare-and-set, so an edit made in the moment between the check and the write can still be overwritten.
+
+If the engine type changed (`TYPE_MISMATCH`) or its ID changed or is missing (`REMOTE_CHANGED`, reason `resource_changed`), even `--force` and `--dry-run` stop before draft creation. Pull into a **new directory** as shown above; do not edit `metadata.json` to point old files at another engine.
 
 Published versions are never modified. If the agent's latest version is published, `update` first creates a new draft from it and writes your changes there; the output includes `draft_created` and the new `agent_version`. Later updates reuse that draft until you publish again. `--dry-run` reports `would_create_draft: true` without creating anything. Publishing (or creating a draft copy) does not count as a remote change: conflict detection compares the prompt content itself.
 

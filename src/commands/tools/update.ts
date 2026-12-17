@@ -7,6 +7,7 @@
 
 import { readFileSync, existsSync } from "fs";
 import { getRetellClient } from "../../services/retell-client";
+import { assertLlmEditAllowed } from "../../services/multi-prompt";
 import { resolveToolsSource, findTool } from "../../services/tool-resolver";
 import {
   outputJson,
@@ -104,6 +105,9 @@ export async function updateToolCommand(
     const client = getRetellClient();
 
     if (source.type === "retell-llm") {
+      const llm = await client.llm.retrieve(source.llmId);
+      assertLlmEditAllowed(llm);
+
       // Handle dry-run
       if (options.dryRun) {
         outputJson({
@@ -118,9 +122,6 @@ export async function updateToolCommand(
         });
         return;
       }
-
-      // Get current LLM config
-      const llm = await client.llm.retrieve(source.llmId);
 
       if (existingTool.tool.location.location === "state") {
         const stateName = existingTool.tool.location.stateName!;

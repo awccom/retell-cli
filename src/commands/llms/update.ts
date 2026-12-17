@@ -12,6 +12,11 @@ import {
   filterFields,
 } from "../../services/output-formatter";
 import { readJsonObjectFile } from "../../services/json-arg";
+import {
+  assertLlmEditAllowed,
+  hasMultiPromptFields,
+  multiPromptEditingEnded,
+} from "../../services/multi-prompt";
 import { parseNumericFlag } from "../../services/numeric-flag";
 import type { LlmUpdateParams } from "retell-sdk/resources/llm";
 
@@ -41,6 +46,14 @@ export async function updateLlmCommand(
     }
 
     const client = getRetellClient();
+    // After retirement even a general-prompt-only edit requires checking the target.
+    if (hasMultiPromptFields(body) || multiPromptEditingEnded()) {
+      const current = await client.llm.retrieve(
+        llmId,
+        body.version === undefined ? {} : { version: body.version },
+      );
+      assertLlmEditAllowed(current, body);
+    }
     const llm = await client.llm.update(llmId, body);
 
     const output = options.fields
