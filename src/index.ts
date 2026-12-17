@@ -5,7 +5,7 @@
  * Note: Shebang is added by esbuild via --banner flag
  */
 
-import { Command } from "commander";
+import { Command, InvalidArgumentError, Option } from "commander";
 import { readFileSync } from "fs";
 import { join } from "path";
 import { loginCommand } from "./commands/login";
@@ -145,11 +145,30 @@ function parsePositiveIntegerFlagOrExit(
   }
 }
 
+// Keep the string contract of command handlers, which apply their own
+// minimum (publish/delete require positive versions). Reject ambiguous input
+// before Number() can round it or a repeated option can overwrite it.
+function versionSelector(value: string, previous?: string): string {
+  if (previous !== undefined) {
+    throw new InvalidArgumentError("Specify --version only once.");
+  }
+  if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))) {
+    throw new InvalidArgumentError("Expected a non-negative integer version.");
+  }
+  return value;
+}
+
+function enableCompactOutput(): void {
+  process.env.RETELL_OUTPUT = "compact";
+}
+
 // Create main program
 const program = new Command();
 
 program
   .name("retell")
+  // Stop root parsing at the command so --version belongs to the leaf.
+  .enablePositionalOptions()
   .description("Retell AI CLI - Manage transcripts and agent prompts")
   .version(packageJson.version, "-v, --version", "Display version number")
   .helpOption("-h, --help", "Display help for command")
@@ -178,9 +197,7 @@ program
     },
   })
   // Fires while Commander parses options, before usage errors are reported.
-  .on("option:compact", () => {
-    process.env.RETELL_OUTPUT = "compact";
-  });
+  .on("option:compact", enableCompactOutput);
 
 // Login command
 program
@@ -504,7 +521,7 @@ agents
 agents
   .command("delete-version <agent_id>")
   .description("Delete a specific agent version")
-  .requiredOption("--version <n>", "Version to delete")
+  .requiredOption("--version <n>", "Version to delete", versionSelector)
   .action(async (agentId, options) => {
     await deleteAgentVersionCommand(agentId, options);
   });
@@ -512,7 +529,7 @@ agents
 agents
   .command("publish <agent_id>")
   .description("Publish a draft agent version")
-  .option("--version <n>", "Draft version to publish")
+  .option("--version <n>", "Draft version to publish", versionSelector)
   .option("--description <text>", "Version description")
   .option("--title <text>", "Version title for your reference")
   .action(async (agentId, options) => {
@@ -602,7 +619,7 @@ Examples:
 program
   .command("agent-publish <agent_id>")
   .description("Publish a draft agent to make changes live")
-  .option("--version <n>", "Draft version to publish")
+  .option("--version <n>", "Draft version to publish", versionSelector)
   .option("--description <text>", "Version description")
   .option("--title <text>", "Version title for your reference")
   .addHelpText(
@@ -1870,7 +1887,11 @@ llms
 llms
   .command("get <llm_id>")
   .description("Get a specific Retell LLM")
-  .option("--version <n>", "Specific version to retrieve (defaults to latest)")
+  .option(
+    "--version <n>",
+    "Specific version to retrieve (defaults to latest)",
+    versionSelector,
+  )
   .option("--fields <fields>", "Comma-separated list of fields to return")
   .action(async (llmId, options) => {
     await getLlmCommand(llmId, options);
@@ -1894,7 +1915,7 @@ llms
   .command("update <llm_id>")
   .description("Update a Retell LLM (body via --file)")
   .requiredOption("-f, --file <path>", "Path to JSON file with LLM update body")
-  .option("--version <n>", "Specific version to update")
+  .option("--version <n>", "Specific version to update", versionSelector)
   .option("--fields <fields>", "Comma-separated list of fields to return")
   .action(async (llmId, options) => {
     await updateLlmCommand(llmId, options);
@@ -2131,7 +2152,7 @@ playground
   .option("--current-state <name>", "Current Retell-LLM state")
   .option("--current-node-id <id>", "Current conversation-flow node id")
   .option("--component-id <id>", "Conversation-flow component id")
-  .option("--version <number>", "Agent version to use")
+  .option("--version <number>", "Agent version to use", versionSelector)
   .option("--fields <fields>", "Comma-separated list of fields to return")
   .addHelpText(
     "after",
@@ -2163,7 +2184,7 @@ chatAgents
 chatAgents
   .command("get <agent_id>")
   .description("Get a chat agent")
-  .option("--version <n>", "Specific version to retrieve")
+  .option("--version <n>", "Specific version to retrieve", versionSelector)
   .option("--fields <fields>", "Comma-separated list of fields to return")
   .action(async (agentId, options) => {
     await getChatAgentCommand(agentId, options);
@@ -2217,7 +2238,7 @@ chatAgents
 chatAgents
   .command("delete-version <agent_id>")
   .description("Delete a specific chat agent version")
-  .requiredOption("--version <n>", "Version to delete")
+  .requiredOption("--version <n>", "Version to delete", versionSelector)
   .action(async (agentId, options) => {
     await deleteChatAgentVersionCommand(agentId, options);
   });
@@ -2225,7 +2246,7 @@ chatAgents
 chatAgents
   .command("publish <agent_id>")
   .description("Publish a draft chat agent version")
-  .option("--version <n>", "Draft version to publish")
+  .option("--version <n>", "Draft version to publish", versionSelector)
   .option("--description <text>", "Version description")
   .option("--title <text>", "Version title for your reference")
   .action(async (agentId, options) => {
@@ -2301,11 +2322,27 @@ program.commands
   .description("List the MCP tools available to an agent")
   .requiredOption("--mcp-id <id>", "ID of the MCP server")
   .option("--component-id <id>", "Component id (if MCP is under a component)")
-  .option("--version <n>", "Agent version (defaults to latest)")
+  .option(
+    "--version <n>",
+    "Agent version (defaults to latest)",
+    versionSelector,
+  )
   .option("--fields <fields>", "Comma-separated list of fields to return")
   .action(async (agentId, options) => {
     await agentMcpToolsCommand(agentId, options);
   });
+
+// Positional parsing also scopes output flags. Keep accepting them anywhere.
+function addOutputFlags(parent: Command): void {
+  for (const command of parent.commands) {
+    command
+      .addOption(new Option("--json").hideHelp())
+      .addOption(new Option("--compact").hideHelp())
+      .on("option:compact", enableCompactOutput);
+    addOutputFlags(command);
+  }
+}
+addOutputFlags(program);
 
 // Parse command line arguments
 // Errors escaping a command (e.g. client initialization outside a command's
