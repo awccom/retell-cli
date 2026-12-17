@@ -1034,7 +1034,13 @@ retell kb create --name "Support KB" --urls https://docs.example.com \
 
 # Add more URL, text, or uploaded-file sources
 retell kb sources add kb_abc --file updated-policy.pdf
+
+# Submit once, then check status without submitting again
+retell kb refresh kb_abc
+retell kb get kb_abc --fields status
 ```
+
+`accepted: true` means Retell accepted the background refresh. `current_status` is a snapshot, not proof this refresh finished. If the read fails, the receipt includes `readback_error` and a null status. Use `kb get` to check again.
 
 Repeat `--file` for up to 25 files per request; each file may be at most 50 MB. Chunk sizes are creation-only: minimum 200–2000, maximum 600–6000, and minimum must be less than maximum.
 

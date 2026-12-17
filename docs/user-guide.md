@@ -637,6 +637,10 @@ retell chat-agents delete-version ca_123abc --version 2
 
 Dynamic-variable flags such as `--dynamic-variables` require a JSON object with string values, for example `{"customer_name":"Avery"}`.
 
+#### Refresh a knowledge base
+
+Run `retell kb refresh kb_abc` once. The CLI disables submission retries and reads the KB back. Even `current_status: "complete"` can describe the previous update. If the read fails after acceptance, check `retell kb get kb_abc --fields status` rather than repeating the refresh.
+
 #### Pagination and Chat Deletion
 
 Several list commands now expose Retell SDK pagination directly:

@@ -49,6 +49,7 @@ import { listTestRunsCommand } from "./commands/tests/runs/list";
 import { getTestRunCommand } from "./commands/tests/runs/get";
 import { listKnowledgeBasesCommand } from "./commands/kb/list";
 import { getKnowledgeBaseCommand } from "./commands/kb/get";
+import { refreshKnowledgeBaseCommand } from "./commands/kb/refresh";
 import { createKnowledgeBaseCommand } from "./commands/kb/create";
 import { deleteKnowledgeBaseCommand } from "./commands/kb/delete";
 import { addKnowledgeBaseSourcesCommand } from "./commands/kb/sources/add";
@@ -1243,6 +1244,17 @@ Examples:
       fields: options.fields,
     });
   });
+
+kb.command("refresh <knowledge_base_id>")
+  .description("Submit one background refresh and read the current KB status")
+  .addHelpText(
+    "after",
+    `
+Acceptance does not mean completion. Check later without resubmitting:
+  $ retell kb get kb_abc123 --fields status
+`,
+  )
+  .action(refreshKnowledgeBaseCommand);
 
 kb.command("create")
   .description("Create a new knowledge base")
