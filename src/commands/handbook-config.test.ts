@@ -130,6 +130,71 @@ describe.each([
   );
 });
 
+it("warns against overwriting an existing prompt when both names are present", async () => {
+  fixture({
+    handbook_config: {
+      default_personality: { custom_prompt: "old wording" },
+      customer_support: { custom_prompt: "new wording" },
+    },
+  });
+  await updateChatAgentCommand("a", { file });
+  const message = expectRejected(
+    "handbook_config.default_personality",
+    '"customer_support" already exists',
+    "custom_prompt",
+  );
+  expect(message).not.toMatch(/rename|wording|enable_colloquial_model/);
+});
+
+it("keeps voice rewriting advice without suggesting a duplicate conversational key", async () => {
+  fixture({
+    handbook_config: {
+      conversational: { custom_prompt: null },
+      conversational_personality: true,
+    },
+  });
+  await updateAgentCommand("a", { file });
+  const message = expectRejected(
+    "handbook_config.conversational_personality",
+    '"conversational" already exists',
+    '"enable_colloquial_model": true',
+  );
+  expect(message).not.toContain('"conversational": {}');
+});
+
+it.each([[null], ["private"], [1], [[]]])(
+  "rejects malformed handbook entry %j before preview",
+  async (value) => {
+    fixture({ handbook_config: { customer_support: value } });
+    await updateAgentCommand("a", { file, dryRun: true });
+    const message = expectRejected(
+      "handbook_config.customer_support",
+      "object",
+      "omit",
+    );
+    expect(message).not.toContain("private");
+  },
+);
+
+it("gives object guidance instead of just renaming a malformed legacy entry", async () => {
+  fixture({ agent: { handbook_config: { default_personality: null } } });
+  await createWebCallCommand({ agentId: "a", agentOverride: file });
+  expectRejected(
+    "agent.handbook_config.default_personality",
+    "customer_support",
+    "object",
+  );
+});
+
+it.each([[null], [false], [[]]])(
+  "rejects a non-object handbook_config %j",
+  async (value) => {
+    fixture({ handbook_config: value });
+    await updateAgentCommand("a", { file });
+    expectRejected("--file.handbook_config", "object");
+  },
+);
+
 it("previews the exact handbook replacement without updating the agent", async () => {
   fixture(voice);
   await updateAgentCommand("a", { file, dryRun: true });
