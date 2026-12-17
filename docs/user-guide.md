@@ -419,6 +419,10 @@ retell agents list | jq '.[] | select(.response_engine.type == "retell-llm")'
 retell agents list | jq '.[] | select(.agent_name | contains("Support"))'
 ```
 
+#### Shared settings and environment tags
+
+Run `retell agents get-root agent_abc` and review the result. To use the exact revision in a shell, capture that read once in `snapshot` and extract `etag` with `jq -er '.etag'` (the quotes are part of the value). For example, `retell agents update-root agent_abc --if-match "$etag" --tags @changes.json` accepts a file like `{"staging":{"version":0}}`. This changes a shared tag, not the draft. A missing ETag prevents conditional editing; after a 412 review a fresh snapshot instead of forcing the change.
+
 #### Agent Info
 
 **Command:** `retell agents info <agent_id>`

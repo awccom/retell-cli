@@ -261,6 +261,17 @@ List all agents in your account.
 retell agents list
 ```
 
+#### `retell agents get-root <agent_id>` / `update-root <agent_id>`
+
+Root settings apply across versions. Changing an environment tag can affect traffic immediately, but does not edit a draft or publish a version. Read the root, review the tags, and pass the exact quoted `etag` from that snapshot:
+
+```bash
+retell agents get-root agent_abc
+retell agents update-root agent_abc --if-match '"revision-from-read"' --tags '{"staging":{"version":3}}'
+```
+
+Only named tags and supplied fields change. `version: null` follows latest. `dynamic_variables` replaces the entire map; `null` clears it. A null tag deletes a custom tag, never `prod` or `staging`. Missing ETag (`null`)? Stop. On HTTP 412, read again and reconcile before submitting a new patch. Writes are not retried.
+
 #### `retell agents info <agent_id>`
 
 Get detailed information about a specific agent.
