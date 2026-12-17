@@ -5,6 +5,26 @@ All notable changes to the Retell AI CLI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0] - 2026-12-17
+
+### Fixed
+
+- Version-specific commands now honor `--version <n>` instead of printing the CLI version and exiting successfully without dispatching. Root `retell --version` is unchanged.
+- Transcript searches expose continuation cursors and distinguish page counts from optional server totals. Invalid filter shapes are rejected before a request.
+- `prompts update` refuses stale targets even with `--force`. Back up local edits and pull again if the response engine changed or an old pull lacks its identity.
+
+### Added
+
+- Inspect campaigns and enrollments without launching them, search owned phone numbers, and submit a single knowledge-base refresh with a status readback.
+- Inspect contact memory and change read and update settings independently. Inspect shared agent tags and protect changes with an ETag.
+- Reuse a chat completion idempotency key on retries. Record messages in ongoing escalated API chats only; SMS and unknown channels are refused.
+
+### Compatibility
+
+- Updated `retell-sdk` to 6.2.29. Existing model flags and supported legacy JSON are translated to `model_config` in memory. Do not mix legacy and current formats in one object.
+- Replace boolean handbook settings with object entries. Check escalation handoffs and move multi-prompt agents to conversation flows before the February 1, 2027 edit cutoff. See the README for migration examples.
+- Added locked installs and automated checks on Node 22.12 and 24. The minimum Node version remains 22.12.0.
+
 ## [2.1.0] - 2026-10-02
 
 ### Added
