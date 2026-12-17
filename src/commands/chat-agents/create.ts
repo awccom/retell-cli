@@ -5,6 +5,7 @@
  * full body via --file.
  */
 
+import { validateContactMemory } from "../../services/contact-memory";
 import { validateHandbookConfig } from "../../services/handbook-config";
 import { getRetellClient } from "../../services/retell-client";
 import {
@@ -83,6 +84,7 @@ export async function createChatAgentCommand(
     }
 
     validateHandbookConfig(params, "chat");
+    validateContactMemory(params);
     const client = getRetellClient();
     const agent = await client.chatAgent.create(params);
 

@@ -4,6 +4,7 @@
  * Retrieves detailed configuration for a specific agent.
  */
 
+import { forInspection } from "../../services/contact-memory";
 import { getRetellClient } from "../../services/retell-client";
 import {
   outputJson,
@@ -48,7 +49,7 @@ export async function agentInfoCommand(
     // Apply field filtering if requested
     const output = options.fields
       ? filterFields(
-          agent,
+          forInspection(agent),
           options.fields.split(",").map((f) => f.trim()),
         )
       : agent;

@@ -6,6 +6,7 @@
  */
 
 import { readFileSync, existsSync } from "fs";
+import { validateContactMemory } from "../../services/contact-memory";
 import { validateHandbookConfig } from "../../services/handbook-config";
 import { getRetellClient } from "../../services/retell-client";
 import {
@@ -116,6 +117,7 @@ export async function createAgentCommand(
     }
 
     validateHandbookConfig(config, "voice");
+    validateContactMemory(config);
     const client = getRetellClient();
     const agent = await client.agent.create(config as any);
 

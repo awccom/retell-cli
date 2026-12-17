@@ -701,6 +701,11 @@ Examples:
   $ retell agent update agent_123abc --file config.json --dry-run
   $ retell agent update agent_123abc --file analysis.json --engine-version 2
 
+Contact memory for phone calls:
+  Inspect with: retell agent get agent_123abc --fields contact_memory_config
+  Example patch: { "contact_memory_config": { "enable_update": false } }
+  Omit enable_read to leave reading unchanged. Use false to disable either flag.
+
 Fish Audio S1 to S3 Pro (automatic December 30, 2026):
   Keep the voice ID and remove legacy emotion tags like (happy) from prompts.
   Save { "voice_model": "s3-pro" } as voice.json and preview the change:

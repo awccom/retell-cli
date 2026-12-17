@@ -11,6 +11,10 @@
 
 import { readFileSync, existsSync } from "fs";
 import { validateHandbookConfig } from "../../services/handbook-config";
+import {
+  validateContactMemory,
+  previewMemory,
+} from "../../services/contact-memory";
 import { getRetellClient } from "../../services/retell-client";
 import {
   outputJson,
@@ -82,6 +86,7 @@ export async function updateAgentCommand(
     }
 
     validateHandbookConfig(updateParams, "voice");
+    const memoryPatch = validateContactMemory(updateParams);
     const client = getRetellClient();
 
     // Handle dry-run mode
@@ -95,6 +100,11 @@ export async function updateAgentCommand(
       const changes: Record<string, { current: unknown; new: unknown }> = {};
 
       for (const [key, newValue] of Object.entries(updateParams)) {
+        if (key === "contact_memory_config" && memoryPatch) {
+          const diff = previewMemory(currentAgent, memoryPatch);
+          if (diff) changes[key] = diff;
+          continue;
+        }
         const currentValue = (
           currentAgent as unknown as Record<string, unknown>
         )[key];
