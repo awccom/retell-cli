@@ -80,11 +80,15 @@ it.each(commands)("%s dispatches the selected version", (command, method) => {
     "--json",
   );
   expect(result.status, result.stderr).toBe(0);
-  expect(result.calls[0]).toEqual([
-    method,
-    "dummy",
-    expect.objectContaining({ version: 4 }),
-  ]);
+  // After multi-prompt retirement, update must check the same version before writing.
+  if (method === "llm.update" && result.calls.length > 1) {
+    expect(result.calls.slice(0, -1)).toEqual([
+      ["llm.retrieve", "dummy", { version: 4 }],
+    ]);
+  }
+  expect(
+    method === "llm.update" ? result.calls.at(-1) : result.calls[0],
+  ).toEqual([method, "dummy", expect.objectContaining({ version: 4 })]);
   expect(JSON.parse(result.stdout)).toBeTypeOf("object");
   expect(result.stdout.trim()).not.toContain("\n");
 });
