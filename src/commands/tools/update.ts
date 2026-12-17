@@ -5,6 +5,11 @@
  * Supports both Retell LLM and Conversation Flow agents.
  */
 
+import {
+  validateHandoff,
+  validateLlmHandoffs,
+  validateTools,
+} from "../../services/escalation";
 import { migrateComponents } from "../../services/model-config";
 import { readFileSync, existsSync } from "fs";
 import { getRetellClient } from "../../services/retell-client";
@@ -80,6 +85,7 @@ export async function updateToolCommand(
       return;
     }
 
+    validateHandoff(newTool, "--file");
     // Resolve current tools
     const source = await resolveToolsSource(agentId);
 
@@ -153,6 +159,7 @@ export async function updateToolCommand(
           tools: stateTools as any,
         };
 
+        validateLlmHandoffs({ states: updatedStates });
         await client.llm.update(source.llmId, { states: updatedStates as any });
 
         const output: ToolMutationOutput = {
@@ -182,6 +189,7 @@ export async function updateToolCommand(
 
         generalTools[toolIndex] = newTool as any;
 
+        validateTools(generalTools, "general_tools");
         await client.llm.update(source.llmId, {
           general_tools: generalTools as any,
         });
@@ -279,6 +287,7 @@ export async function updateToolCommand(
 
         flowTools[toolIndex] = newTool as any;
 
+        validateTools(flowTools, "tools");
         await client.conversationFlow.update(source.flowId, {
           tools: flowTools as any,
         });

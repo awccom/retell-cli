@@ -1,3 +1,9 @@
+import {
+  validateHandoff,
+  validateLlmHandoffs,
+  validateTools,
+} from "./escalation";
+
 // Retell retires legacy request fields on 2027-01-31. Only visit known
 // schema locations: arbitrary JSON in tools, metadata and variables is opaque.
 type Body = Record<string, unknown>;
@@ -114,12 +120,21 @@ function convert(body: Body, path: string, kind: "llm" | "flow" | "node") {
   for (const key of keys) delete body[key];
 }
 export function migrateLlm(body: unknown, path = "--file") {
-  if (object(body)) convert(body, path, "llm");
+  if (!object(body)) return;
+  validateLlmHandoffs(body, path);
+  convert(body, path, "llm");
 }
 export function migrateNodes(body: unknown, path = "--file") {
-  if (object(body) && Array.isArray(body.nodes))
+  if (!object(body)) return;
+  validateTools(body.tools, `${path}.tools`);
+  if (Array.isArray(body.nodes))
     body.nodes.forEach((node, index) => {
-      if (object(node)) convert(node, `${path}.nodes[${index}]`, "node");
+      if (!object(node)) return;
+      const nodePath = `${path}.nodes[${index}]`;
+      validateHandoff(node, nodePath);
+      if (node.type === "subagent")
+        validateTools(node.tools, `${nodePath}.tools`);
+      convert(node, nodePath, "node");
     });
 }
 export function migrateComponents(components: unknown, path = "--file") {

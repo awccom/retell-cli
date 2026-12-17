@@ -11,6 +11,7 @@
  * All supported tool types in Retell LLM agents
  */
 export type RetellLlmToolType =
+  | "escalate_chat"
   | "end_call"
   | "transfer_call"
   | "check_availability_cal"
@@ -169,6 +170,7 @@ export interface ConversationFlowCustomTool extends BaseTool {
  * Union of all Retell LLM tool types
  */
 export type RetellLlmTool =
+  | import("retell-sdk/resources/llm").LlmCreateParams.EscalateChatTool
   | EndCallTool
   | TransferCallTool
   | CheckAvailabilityCalTool

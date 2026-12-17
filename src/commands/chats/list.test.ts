@@ -62,6 +62,49 @@ describe("listChatsCommand", () => {
     });
   });
 
+  it.each([true, false])(
+    "preserves is_escalated=%s alongside other filters",
+    async (value) => {
+      const chat_status = { type: "enum", op: "in", value: ["ongoing"] };
+      await listChatsCommand({
+        isEscalated: String(value),
+        filter: JSON.stringify({ chat_status }),
+      });
+      expect(mockClient.chat.list).toHaveBeenCalledWith({
+        filter_criteria: {
+          chat_status,
+          is_escalated: { type: "boolean", op: "eq", value },
+        },
+      });
+    },
+  );
+
+  it("accepts an inline false escalation filter", async () => {
+    const filter_criteria = {
+      is_escalated: { type: "boolean", op: "eq", value: false },
+    };
+    await listChatsCommand({ filter: JSON.stringify(filter_criteria) });
+    expect(mockClient.chat.list).toHaveBeenCalledWith({ filter_criteria });
+  });
+
+  it.each([
+    { isEscalated: "yes" },
+    { isEscalated: "" },
+    { filter: '{"is_escalated":false}' },
+    { filter: '{"is_escalated":{"type":"boolean","op":"eq","value":"false"}}' },
+    { filter: '{"is_escalated":{"type":"boolean","op":"ne","value":false}}' },
+    {
+      filter: '{"is_escalated":{"type":"boolean","op":"eq","value":false}}',
+      isEscalated: "true",
+    },
+  ])("refuses ambiguous escalation filters %j", async (options) => {
+    await listChatsCommand(options);
+    expect(mockClient.chat.list).not.toHaveBeenCalled();
+    expect(outputFormatter.handleSdkError).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "ValidationError" }),
+    );
+  });
+
   it("rejects invalid --sort-order", async () => {
     await listChatsCommand({ sortOrder: "sideways" });
     expect(outputFormatter.handleSdkError).toHaveBeenCalledWith(

@@ -1107,6 +1107,17 @@ retell chats complete --chat-id chat_abc --content "What's the status?" --idempo
 
 Retell prevents duplicate storage of that user message for 24 hours. A retry may still generate another completion. The CLI never generates a key; without one, every request stores a new message.
 
+#### Recording after a human handoff
+
+```bash
+retell chats list --is-escalated true --fields chat_id,chat_type,chat_status,is_escalated
+retell chats record-message --chat-id chat_abc --role transfer_target --message "I can help." --idempotency-key handoff-1
+```
+
+`record-message` stores a `user` or `transfer_target` message, without generating a completion or delivering it. The CLI first checks the ID, channel, status and handoff flag. Only an ongoing, escalated `api_chat` qualifies. It refuses SMS and unknown channels because Retell's recording endpoint can send a text on SMS chats. Reuse a key only for the same message in that chat; Retell remembers successful records for 24 hours. The CLI does not retry the write.
+
+An `escalate_chat` tool or flow node needs a `handoff_message` instruction, not a bare string. For example, use `{"type":"static_text","text":"A teammate will take over."}` for exact wording or `{"type":"prompt","text":"Introduce the human handoff."}` to guide the response.
+
 ### Chat Agents
 
 ```bash
