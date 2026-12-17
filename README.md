@@ -1270,7 +1270,7 @@ git clone https://github.com/awccom/retell-cli.git
 cd retell-cli
 
 # Install dependencies
-npm install
+npm ci
 
 # Build
 npm run build

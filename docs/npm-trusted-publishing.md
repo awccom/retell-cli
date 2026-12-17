@@ -16,7 +16,7 @@ npm requires the workflow filename to match exactly and the file must live under
 
 ## Release Flow
 
-1. Bump `package.json` to a version that is not already published.
+1. Bump `package.json` and `package-lock.json` together to a version that is not already published.
 2. Add a matching `CHANGELOG.md` entry.
 3. Merge those changes to `main`.
 4. The `Publish to npm` workflow installs dependencies, runs typecheck, tests, build, and publishes only if the package version is not already on npm.
