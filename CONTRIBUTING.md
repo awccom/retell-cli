@@ -19,7 +19,7 @@ Thank you for your interest in contributing to the Retell AI CLI! This document 
 - **Node.js** >= 22.12.0
 - **npm** >= 9.0.0
 - **Git**
-- A Retell AI account with API key
+- A Retell AI account and API key only for live commands or end-to-end tests
 
 ### Initial Setup
 
@@ -63,14 +63,12 @@ npm run build
 # Build and watch for changes
 npm run dev
 
-# Run tests
-npm test                 # Watch mode
-npm run test:run        # Run once
-npm run test:shell      # Shell compatibility tests
-
-# Lint and format (if configured)
-npm run lint            # Run linter
-npm run format          # Format code
+# Offline pull request checks after npm ci (Node 22.12.0 and 24)
+npm run typecheck
+npm run typecheck:tests
+npm run format:check
+npm test
+npm run build
 ```
 
 ### Environment Setup
