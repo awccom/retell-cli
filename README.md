@@ -914,12 +914,16 @@ retell transcripts search \
 - `--agent-id` - Filter by agent
 - `--since` - Calls after date (YYYY-MM-DD or ISO format)
 - `--until` - Calls before date (YYYY-MM-DD or ISO format)
-- `--limit` - Max results (default: 50)
-- `--fields` - Select specific fields (from Phase 2)
+- `--limit` - Page size (default: 50)
+- `--fields` - Select result fields without removing pagination metadata
+- `--include-total` - Request `total` across all matches. `total_count` is the number on this page only.
+- `--pagination-key` - When `has_more` is true, repeat the same search with the returned `pagination_key`. Stop when `has_more` is false, even on a full page.
+
+For multiple agents, use `retell transcripts list --filter '{"agent":[{"agent_id":"agent_a"},{"agent_id":"agent_b"}]}'`. Use [v3 criteria](https://docs.retellai.com/api-references/list-calls) directly, not a top-level `agent_id` or `filter_criteria` wrapper. Invalid filters fail before the request.
 
 **AI Agent Workflow Example:**
 ```bash
-# 1. Find all recent error calls
+# 1. Find a page of recent error calls
 retell transcripts search --status error --since 2025-11-08 --fields call_id
 
 # 2. For each call, get hotspots
