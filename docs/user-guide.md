@@ -641,6 +641,10 @@ Dynamic-variable flags such as `--dynamic-variables` require a JSON object with 
 
 Run `retell kb refresh kb_abc` once. The CLI disables submission retries and reads the KB back. Even `current_status: "complete"` can describe the previous update. If the read fails after acceptance, check `retell kb get kb_abc --fields status` rather than repeating the refresh.
 
+#### Retrying a chat message
+
+Use `retell chats complete --chat-id chat_123abc --content "Hello" --idempotency-key conversation-123-message-1`. Reuse the exact key only for retries of that message. Retell deduplicates storage of the user message for 24 hours, without guaranteeing the same reply. Use a new key for the next message, even if the text is identical.
+
 #### Pagination and Chat Deletion
 
 Several list commands now expose Retell SDK pagination directly:

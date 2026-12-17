@@ -1071,6 +1071,14 @@ retell chats end chat_abc
 retell chats delete chat_abc
 ```
 
+For a retryable message, supply a unique `--idempotency-key` (1–256 characters) on the first attempt and reuse it exactly only when retrying that same message:
+
+```bash
+retell chats complete --chat-id chat_abc --content "What's the status?" --idempotency-key ticket-42-message-1
+```
+
+Retell prevents duplicate storage of that user message for 24 hours. A retry may still generate another completion. The CLI never generates a key; without one, every request stores a new message.
+
 ### Chat Agents
 
 ```bash
