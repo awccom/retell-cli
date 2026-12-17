@@ -6,6 +6,7 @@
  */
 
 import { readFileSync, existsSync } from "fs";
+import { validateHandbookConfig } from "../../services/handbook-config";
 import { getRetellClient } from "../../services/retell-client";
 import {
   outputJson,
@@ -33,8 +34,6 @@ export async function createAgentCommand(
   options: CreateAgentOptions,
 ): Promise<void> {
   try {
-    const client = getRetellClient();
-
     let config: Record<string, unknown>;
 
     // If file provided, use that config
@@ -116,7 +115,8 @@ export async function createAgentCommand(
       }
     }
 
-    // Create the agent
+    validateHandbookConfig(config, "voice");
+    const client = getRetellClient();
     const agent = await client.agent.create(config as any);
 
     // Format output
