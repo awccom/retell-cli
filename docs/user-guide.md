@@ -47,7 +47,7 @@ For development or contributing:
 ```bash
 git clone https://github.com/awccom/retell-cli.git
 cd retell-cli
-npm install
+npm ci
 npm run build
 npm link
 ```

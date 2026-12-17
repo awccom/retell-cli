@@ -29,7 +29,7 @@ git clone https://github.com/awccom/retell-cli.git
 cd retell-cli
 
 # Install dependencies
-npm install
+npm ci
 
 # Build the project
 npm run build
@@ -40,6 +40,19 @@ npm link
 # Verify installation
 retell --version
 ```
+
+### Dependency updates
+
+Commit `package-lock.json` with dependency changes. Run `npm ci` to reproduce the
+release build's dependency tree, then `npm audit` and `npm audit --omit=dev`.
+The lockfile governs this checkout, not downstream installs of the published CLI.
+
+- Keep `@types/node` on 22 to match the minimum supported Node major, even when building on Node 24.
+- Keep `retell-sdk` pinned until its generated types and API changes have been reviewed.
+- Update Vitest and `@vitest/coverage-v8` together. Respect parent constraints:
+  Vitest pins `why-is-node-running` and requires `es-module-lexer` 2, `magicast`
+  uses Babel 7, PostCSS uses `nanoid` 3, and Node 22 types require `undici-types` 6.
+  Update the parents rather than forcing newer transitive versions with overrides.
 
 ### Development Commands
 
