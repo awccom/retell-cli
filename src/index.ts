@@ -2165,6 +2165,10 @@ chats
   .description("Send a user message and get the agent's completion")
   .requiredOption("--chat-id <id>", "Chat id")
   .requiredOption("--content <text>", "User message content")
+  .option(
+    "--idempotency-key <key>",
+    "Reuse the same key (1–256 characters) only for retries of this message. Retell deduplicates stored user messages for 24 hours, not necessarily completions.",
+  )
   .option("--fields <fields>", "Comma-separated list of fields to return")
   .action(async (options) => {
     await chatCompleteCommand(options);
