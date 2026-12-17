@@ -128,7 +128,7 @@ export async function resolveToolsSource(
  * @param stateName Optional state name to search within
  * @returns Tool with location info, or null if not found
  */
-export async function findToolInLlm(
+async function findToolInLlm(
   agentId: string,
   toolName: string,
   stateName?: string,
@@ -185,7 +185,7 @@ export async function findToolInLlm(
  * @param componentId Optional component ID to search within
  * @returns Tool with location info, or null if not found
  */
-export async function findToolInFlow(
+async function findToolInFlow(
   agentId: string,
   toolName: string,
   componentId?: string,
