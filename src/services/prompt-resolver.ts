@@ -22,6 +22,7 @@ export type RetellLlmPrompts = {
   last_modification_timestamp?: number;
   general_prompt: string;
   begin_message?: string;
+  starting_state?: string;
   states?: Array<{
     name: string;
     state_prompt: string;
@@ -143,6 +144,7 @@ export async function resolvePromptSource(
         last_modification_timestamp: llm.last_modification_timestamp,
         general_prompt: llm.general_prompt!,
         begin_message: llm.begin_message ?? undefined,
+        starting_state: llm.starting_state ?? undefined,
         states: (llm.states ?? undefined) as any,
       },
     };

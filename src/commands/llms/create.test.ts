@@ -47,11 +47,30 @@ describe("createLlmCommand", () => {
     });
   });
 
+  it.each([
+    { states: [{ name: "greet", state_prompt: "Hi" }] },
+    { starting_state: "greet" },
+  ])(
+    "refuses multi-prompt imports before initializing the client: %j",
+    async (body) => {
+      writeFileSync(tmpFile, JSON.stringify(body));
+      await createLlmCommand({ file: tmpFile });
+      expect(retellClient.getRetellClient).not.toHaveBeenCalled();
+      expect(outputFormatter.handleSdkError).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: "ValidationError",
+          message: expect.stringMatching(/multi-prompt.*conversation flow/i),
+        }),
+      );
+    },
+  );
+
   it("creates from --file", async () => {
     const body = {
       general_prompt: "From file",
       model: "gpt-4.1",
       states: [],
+      starting_state: null,
     };
     writeFileSync(tmpFile, JSON.stringify(body));
     await createLlmCommand({ file: tmpFile });

@@ -595,14 +595,15 @@ prompts
   .option("--dry-run", "Preview changes without applying them", false)
   .option(
     "--force",
-    "Overwrite remote prompts even if they changed since the last pull",
+    "Overwrite changed prompts on the same response engine only",
     false,
   )
   .addHelpText(
     "after",
     `
 Fails with REMOTE_CHANGED if the remote prompts were modified after the last
-pull. Pull again (or diff) to sync, or pass --force to overwrite.
+pull. Compare with 'prompts diff' before using --force. If the engine type or
+ID changed, pull into a new directory with --output; --force cannot retarget.
 
 Examples:
   $ retell prompts update agent_123abc --dry-run
@@ -1899,7 +1900,9 @@ llms
 
 llms
   .command("create")
-  .description("Create a new Retell LLM (simple flags or full --file)")
+  .description(
+    "Create a single-prompt Retell LLM; use flows for stateful agents",
+  )
   .option("-f, --file <path>", "Path to JSON file with the full LLM body")
   .option("--general-prompt <text>", "General system prompt")
   .option("--model <model>", "Text LLM model (e.g. gpt-4.1)")

@@ -198,12 +198,16 @@ describe("updatePromptsCommand", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(outputFormatter.outputError).mockReset();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2027-01-31T12:00:00Z"));
     baseDir = mkdtempSync(join(tmpdir(), "retell-prompts-"));
     agentDir = join(baseDir, agentId);
     mkdirSync(agentDir, { recursive: true });
     writeFileSync(join(agentDir, "general_prompt.md"), "local prompt");
     writeMetadata();
     mockClient = {
+      conversationFlow: { update: vi.fn().mockResolvedValue({}) },
       llm: {
         update: vi
           .fn()
@@ -221,7 +225,88 @@ describe("updatePromptsCommand", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     rmSync(baseDir, { recursive: true, force: true });
+  });
+
+  function expectNoWrites() {
+    expect(mockClient.agent.createVersion).not.toHaveBeenCalled();
+    expect(mockClient.llm.update).not.toHaveBeenCalled();
+    expect(mockClient.conversationFlow.update).not.toHaveBeenCalled();
+    expect(outputFormatter.outputJson).not.toHaveBeenCalled();
+  }
+
+  it.each([{}, { force: true }, { dryRun: true }])(
+    "stops stale pulls after conversion with a safe re-pull command %j",
+    async (options) => {
+      vi.mocked(promptResolver.resolvePromptSource).mockResolvedValue({
+        type: "conversation-flow",
+        flowId: "flow_2",
+        agentName: "Support",
+        agent: { version: 7, isPublished: true },
+        prompts: {
+          conversation_flow_id: "flow_2",
+          version: 1,
+          global_prompt: "converted",
+          nodes: [],
+        },
+      });
+      await updatePromptsCommand(agentId, { source: baseDir, ...options });
+      expectNoWrites();
+      expect(outputFormatter.outputError).toHaveBeenCalledWith(
+        expect.stringContaining(`retell prompts pull ${agentId} --output`),
+        "TYPE_MISMATCH",
+      );
+      expect(readFileSync(join(agentDir, "general_prompt.md"), "utf8")).toBe(
+        "local prompt",
+      );
+    },
+  );
+
+  it.each([true, false])(
+    "does not add a first state, even with force (dryRun=%s)",
+    async (dryRun) => {
+      mockRemote(3, 1000, "llm_1", { version: 7, isPublished: true });
+      mkdirSync(join(agentDir, "states"));
+      writeFileSync(
+        join(agentDir, "states", "hello.md"),
+        "# State: hello\n\nHi",
+      );
+      await updatePromptsCommand(agentId, {
+        source: baseDir,
+        force: true,
+        dryRun,
+      });
+      expectNoWrites();
+      expect(outputFormatter.handleSdkError).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: expect.stringMatching(/conversation flow.*prompts pull/i),
+        }),
+      );
+    },
+  );
+
+  it("blocks retired stateful engines before drafting even without local state files", async () => {
+    vi.setSystemTime(new Date("2027-02-01T00:00:00Z"));
+    vi.mocked(promptResolver.resolvePromptSource).mockResolvedValue({
+      type: "retell-llm",
+      llmId: "llm_1",
+      agentName: "Support",
+      agent: { version: 7, isPublished: true },
+      prompts: {
+        llm_id: "llm_1",
+        version: 3,
+        general_prompt: "Hi",
+        states: [{ name: "hello", state_prompt: "Hi" }],
+      },
+    });
+    await updatePromptsCommand(agentId, { source: baseDir, force: true });
+    expectNoWrites();
+    expect(outputFormatter.handleSdkError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: expect.stringContaining("2027-02-01"),
+      }),
+    );
   });
 
   it("updates when the remote is unchanged and records the new remote state", async () => {
@@ -241,6 +326,29 @@ describe("updatePromptsCommand", () => {
   });
 
   describe("published agents", () => {
+    it("refuses to write if the returned draft uses a different engine", async () => {
+      mockRemote(3, 1000, "llm_1", { version: 7, isPublished: true });
+      mockClient.agent.createVersion.mockResolvedValue({
+        version: 8,
+        response_engine: {
+          type: "conversation-flow",
+          conversation_flow_id: "flow_2",
+        },
+      });
+      await updatePromptsCommand(agentId, { source: baseDir, force: true });
+      expect(mockClient.agent.createVersion).toHaveBeenCalledTimes(1);
+      expect(mockClient.llm.update).not.toHaveBeenCalled();
+      expect(mockClient.conversationFlow.update).not.toHaveBeenCalled();
+      expect(outputFormatter.outputError).toHaveBeenCalledWith(
+        expect.stringContaining("prompts pull"),
+        "REMOTE_CHANGED",
+        expect.objectContaining({
+          draft_created: { base_version: 7 },
+          agent_version: 8,
+        }),
+      );
+    });
+
     it("creates a draft from the published version and writes to it", async () => {
       mockRemote(3, 1000, "llm_1", {
         version: 7,
@@ -375,6 +483,7 @@ describe("updatePromptsCommand", () => {
           {
             name: "greet",
             state_prompt: "remote state text",
+            edges: [{ destination_state_name: "greet", description: "repeat" }],
             tools: [{ type: "end_call", name: "end" }],
           } as any,
         ],
@@ -390,6 +499,7 @@ describe("updatePromptsCommand", () => {
           {
             name: "greet",
             state_prompt: "local state text",
+            edges: [{ destination_state_name: "greet", description: "repeat" }],
             tools: [{ type: "end_call", name: "end" }],
           },
         ],
@@ -466,28 +576,20 @@ describe("updatePromptsCommand", () => {
     expect(readFileSync(metadataPath, "utf-8")).toBe(before);
   });
 
-  it("tracks the new resource after a forced update to a repointed agent", async () => {
-    mockRemote(1, 500, "llm_2");
-    mockClient.llm.update.mockResolvedValue({
-      version: 1,
-      last_modification_timestamp: 600,
-    });
-
-    await updatePromptsCommand(agentId, { source: baseDir, force: true });
-
-    expect(mockClient.llm.update).toHaveBeenCalledWith(
-      "llm_2",
-      expect.anything(),
-    );
-    const metadata = JSON.parse(
-      readFileSync(join(agentDir, "metadata.json"), "utf-8"),
-    );
-    expect(metadata).toMatchObject({
-      llm_id: "llm_2",
-      version: 1,
-      remote_modified_at: 600,
-    });
-  });
+  it.each(["llm_1", undefined])(
+    "never forces a different or unverified LLM id (%s)",
+    async (llm_id) => {
+      writeMetadata({ llm_id });
+      mockRemote(1, 500, "llm_2", { version: 7, isPublished: true });
+      await updatePromptsCommand(agentId, { source: baseDir, force: true });
+      expectNoWrites();
+      expect(outputFormatter.outputError).toHaveBeenCalledWith(
+        expect.stringContaining("prompts pull"),
+        "REMOTE_CHANGED",
+        expect.objectContaining({ reason: "resource_changed" }),
+      );
+    },
+  );
 
   it("does not persist a stale baseline when the update response omits version/timestamp", async () => {
     mockRemote(3, 1000);
@@ -506,52 +608,96 @@ describe("updatePromptsCommand", () => {
     expect(readFileSync(metadataPath, "utf-8")).toBe(before);
   });
 
-  it("tracks the new flow after a forced update to a repointed conversation-flow agent", async () => {
-    writeFileSync(
-      join(agentDir, "metadata.json"),
-      JSON.stringify({
+  it.each([true, false])(
+    "never forces a different flow id (dryRun=%s)",
+    async (dryRun) => {
+      writeFileSync(
+        join(agentDir, "metadata.json"),
+        JSON.stringify({
+          type: "conversation-flow",
+          agent_name: "Support",
+          conversation_flow_id: "flow_1",
+          version: 3,
+          remote_modified_at: 1000,
+          pulled_at: "2026-01-01T00:00:00.000Z",
+        }),
+      );
+      writeFileSync(join(agentDir, "global_prompt.md"), "local global");
+      writeFileSync(
+        join(agentDir, "nodes.json"),
+        JSON.stringify([{ id: "n1" }]),
+      );
+      vi.mocked(promptResolver.resolvePromptSource).mockResolvedValue({
         type: "conversation-flow",
-        agent_name: "Support",
-        conversation_flow_id: "flow_1",
-        version: 3,
-        remote_modified_at: 1000,
-        pulled_at: "2026-01-01T00:00:00.000Z",
-      }),
-    );
+        flowId: "flow_2",
+        agentName: "Support",
+        agent: { version: 7, isPublished: true },
+        prompts: {
+          conversation_flow_id: "flow_2",
+          version: 1,
+          last_modification_timestamp: 500,
+          global_prompt: "remote global",
+          nodes: [],
+        },
+      });
+      await updatePromptsCommand(agentId, {
+        source: baseDir,
+        force: true,
+        dryRun,
+      });
+      expectNoWrites();
+      expect(outputFormatter.outputError).toHaveBeenCalledWith(
+        expect.stringContaining("prompts pull"),
+        "REMOTE_CHANGED",
+        expect.objectContaining({ reason: "resource_changed" }),
+      );
+    },
+  );
+
+  it("updates a fresh converted flow without losing node tools or transitions", async () => {
+    vi.setSystemTime(new Date("2027-02-01T00:00:00Z"));
+    writeMetadata({
+      type: "conversation-flow",
+      llm_id: undefined,
+      conversation_flow_id: "flow_1",
+    });
+    const nodes = [
+      {
+        id: "one",
+        tool_ids: ["lookup"],
+        edges: [{ destination_node_id: "two" }],
+      },
+      { id: "two" },
+    ];
     writeFileSync(join(agentDir, "global_prompt.md"), "local global");
-    writeFileSync(join(agentDir, "nodes.json"), JSON.stringify([{ id: "n1" }]));
+    writeFileSync(join(agentDir, "nodes.json"), JSON.stringify(nodes));
     vi.mocked(promptResolver.resolvePromptSource).mockResolvedValue({
       type: "conversation-flow",
-      flowId: "flow_2",
+      flowId: "flow_1",
       agentName: "Support",
+      agent: { version: 7, isPublished: true },
       prompts: {
-        conversation_flow_id: "flow_2",
-        version: 1,
-        last_modification_timestamp: 500,
-        global_prompt: "remote global",
-        nodes: [],
+        conversation_flow_id: "flow_1",
+        version: 3,
+        global_prompt: "converted",
+        nodes,
       },
     });
-    mockClient.conversationFlow = {
-      update: vi
-        .fn()
-        .mockResolvedValue({ version: 1, last_modification_timestamp: 700 }),
-    };
-
-    await updatePromptsCommand(agentId, { source: baseDir, force: true });
-
-    expect(mockClient.conversationFlow.update).toHaveBeenCalledWith(
-      "flow_2",
-      expect.objectContaining({ global_prompt: "local global" }),
-    );
-    const metadata = JSON.parse(
-      readFileSync(join(agentDir, "metadata.json"), "utf-8"),
-    );
-    expect(metadata).toMatchObject({
-      conversation_flow_id: "flow_2",
-      version: 1,
-      remote_modified_at: 700,
+    mockClient.agent.createVersion.mockResolvedValue({
+      version: 8,
+      response_engine: {
+        type: "conversation-flow",
+        conversation_flow_id: "flow_1",
+        version: 4,
+      },
     });
+    await updatePromptsCommand(agentId, { source: baseDir });
+    expect(mockClient.conversationFlow.update).toHaveBeenCalledWith("flow_1", {
+      global_prompt: "local global",
+      nodes,
+      version: 4,
+    });
+    expect(mockClient.llm.update).not.toHaveBeenCalled();
   });
 
   it("overwrites the remote when --force is set", async () => {
