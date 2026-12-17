@@ -464,6 +464,40 @@ describe("updatePromptsCommand", () => {
     });
   });
 
+  it("validates remote escalation tools carried by merged states before drafting", async () => {
+    vi.setSystemTime(new Date("2026-12-16T00:00:00Z"));
+    mkdirSync(join(agentDir, "states"));
+    writeFileSync(
+      join(agentDir, "states", "greet.md"),
+      "# State: greet\n\nupdated",
+    );
+    vi.mocked(promptResolver.resolvePromptSource).mockResolvedValue({
+      type: "retell-llm",
+      llmId: "llm_1",
+      agentName: "Support",
+      agent: { version: 7, isPublished: true },
+      prompts: {
+        llm_id: "llm_1",
+        version: 3,
+        general_prompt: "test",
+        states: [
+          {
+            name: "greet",
+            state_prompt: "original",
+            tools: [{ type: "escalate_chat", name: "handoff" }],
+          } as any,
+        ],
+      },
+    });
+    await updatePromptsCommand(agentId, { source: baseDir, force: true });
+    expectNoWrites();
+    expect(outputFormatter.handleSdkError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: expect.stringContaining("handoff_message"),
+      }),
+    );
+  });
+
   it("preserves remote state tools and edges when updating state prompts", async () => {
     mkdirSync(join(agentDir, "states"));
     writeFileSync(
@@ -653,6 +687,38 @@ describe("updatePromptsCommand", () => {
       );
     },
   );
+
+  it("rejects invalid escalation nodes before creating a draft", async () => {
+    writeMetadata({
+      type: "conversation-flow",
+      llm_id: undefined,
+      conversation_flow_id: "flow_1",
+    });
+    writeFileSync(join(agentDir, "global_prompt.md"), "local global");
+    writeFileSync(
+      join(agentDir, "nodes.json"),
+      JSON.stringify([{ id: "n", type: "escalate_chat" }]),
+    );
+    vi.mocked(promptResolver.resolvePromptSource).mockResolvedValue({
+      type: "conversation-flow",
+      flowId: "flow_1",
+      agentName: "Support",
+      agent: { version: 7, isPublished: true },
+      prompts: {
+        conversation_flow_id: "flow_1",
+        version: 3,
+        global_prompt: "test",
+        nodes: [],
+      },
+    });
+    await updatePromptsCommand(agentId, { source: baseDir, force: true });
+    expectNoWrites();
+    expect(outputFormatter.handleSdkError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: expect.stringContaining("handoff_message"),
+      }),
+    );
+  });
 
   it("updates a fresh converted flow without losing node tools or transitions", async () => {
     vi.setSystemTime(new Date("2027-02-01T00:00:00Z"));

@@ -656,6 +656,14 @@ Use the enrollment ID, not the underlying contact ID. Enrollment filters also su
 
 Run `retell kb refresh kb_abc` once. The CLI disables submission retries and reads the KB back. Even `current_status: "complete"` can describe the previous update. If the read fails after acceptance, check `retell kb get kb_abc --fields status` rather than repeating the refresh.
 
+#### Find escalated chats and record a message
+
+`retell chats list --is-escalated false` is equivalent to `retell chats list --filter '{"is_escalated":{"type":"boolean","op":"eq","value":false}}'`. Use one form, not both. Switch to `true` for human handoffs.
+
+For an ongoing, escalated API chat, use `retell chats record-message --chat-id chat_abc --role user --message "Thanks" --idempotency-key handoff-2`. Use `transfer_target` for the human responder. Delivery is your application's responsibility. This writes a record, not a completion. The CLI refuses SMS chats even with a key; the provider could send a text before storing the record.
+
+For `escalate_chat` tools (including subagent tools) and nodes, supply `handoff_message` with `type` set to `prompt` or `static_text` and nonblank `text`. This is the message for a successful handoff.
+
 #### Retrying a chat message
 
 Use `retell chats complete --chat-id chat_123abc --content "Hello" --idempotency-key conversation-123-message-1`. Reuse the exact key only for retries of that message. Retell deduplicates storage of the user message for 24 hours, without guaranteeing the same reply. Use a new key for the next message, even if the text is identical.

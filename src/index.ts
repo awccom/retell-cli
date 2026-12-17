@@ -95,6 +95,7 @@ import { getChatCommand } from "./commands/chats/get";
 import { listChatsCommand } from "./commands/chats/list";
 import { updateChatCommand } from "./commands/chats/update";
 import { chatCompleteCommand } from "./commands/chats/complete";
+import { recordChatMessageCommand } from "./commands/chats/record-message";
 import { createSmsChatCommand } from "./commands/chats/sms";
 import { endChatCommand } from "./commands/chats/end";
 import { deleteChatCommand } from "./commands/chats/delete";
@@ -2151,6 +2152,7 @@ chats
   )
   .option("--sort-order <order>", "ascending or descending")
   .option("--include-total", "Include the total matching chat count")
+  .option("--is-escalated <boolean>", "Filter by human handoff: true or false")
   .option("--filter <json>", "Filter criteria as inline JSON or @path")
   .option("--filter-file <path>", "Path to filter-criteria JSON object")
   .option("--fields <fields>", "Comma-separated list of fields to return")
@@ -2186,6 +2188,20 @@ chats
   .action(async (chatId, options) => {
     await rerunChatAnalysisCommand(chatId, options);
   });
+
+chats
+  .command("record-message")
+  .description(
+    "Record without completion or delivery on an ongoing escalated API chat only (no SMS)",
+  )
+  .requiredOption("--chat-id <id>", "API chat ID")
+  .requiredOption("--role <role>", "user or transfer_target")
+  .requiredOption("--message <text>", "Message to record")
+  .requiredOption(
+    "--idempotency-key <key>",
+    "Unique per message in this chat; reuse only for a retry",
+  )
+  .action(recordChatMessageCommand);
 
 chats
   .command("complete")

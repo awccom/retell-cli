@@ -6,6 +6,7 @@
  * the agent's LLM config or conversation flow.
  */
 
+import { validateLlmHandoffs } from "../../services/escalation";
 import { migrateNodes } from "../../services/model-config";
 import {
   readFileSync,
@@ -398,6 +399,7 @@ export async function updatePromptsCommand(
     }
     if (localPrompts.type === "conversation-flow")
       migrateNodes(localPrompts.prompts, "nodes.json");
+    let states: ReturnType<typeof mergeStates>;
     if (
       promptSource.type === "retell-llm" &&
       localPrompts.type === "retell-llm"
@@ -407,6 +409,12 @@ export async function updatePromptsCommand(
         localPrompts.prompts,
         ` ${pullHint}`,
       );
+      // The merged array carries remote tools. Validate before creating any draft.
+      states = mergeStates(
+        localPrompts.prompts.states,
+        promptSource.prompts.states as any,
+      );
+      validateLlmHandoffs({ states });
     }
 
     if (options.dryRun) {
@@ -465,10 +473,6 @@ export async function updatePromptsCommand(
       promptSource.type === "retell-llm" &&
       localPrompts.type === "retell-llm"
     ) {
-      const states = mergeStates(
-        localPrompts.prompts.states,
-        promptSource.prompts.states as any,
-      );
       const updated = await client.llm
         .update(promptSource.llmId, {
           ...(localPrompts.prompts as any),
