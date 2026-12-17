@@ -88,9 +88,17 @@ function convert(body: Body, path: string, kind: "llm" | "flow" | "node") {
     );
   }
   if (keys.includes("model_temperature")) {
-    if (typeof body.model_temperature !== "number")
-      invalid(path, "Expected numeric model_temperature");
-    config.temperature = body.model_temperature;
+    // Cascading flows default to 0. Don't omit a reset on update or infer
+    // a mode from a standalone null in a partial request.
+    if (typeof body.model_temperature === "number")
+      config.temperature = body.model_temperature;
+    else if (
+      kind === "flow" &&
+      config.type === "cascading" &&
+      body.model_temperature === null
+    )
+      config.temperature = 0;
+    else invalid(path, "Expected numeric model_temperature");
   }
   if (keys.includes("backup_model")) {
     const backup = body.backup_model;

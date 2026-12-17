@@ -103,7 +103,7 @@ it("does not copy stray flow fields into a node config", async () => {
     ],
   });
 });
-it("rejects an unrepresentable legacy temperature reset explicitly", async () => {
+it("rejects a temperature reset without a known model mode", async () => {
   fixture({ model_temperature: null });
   await updateFlowCommand("id", { file });
   rejected("model_temperature");
@@ -185,12 +185,14 @@ it.each(["create", "update"])("migrates reusable component %s", async (op) => {
 });
 const override = {
   retell_llm: { model: null, s2s_model: speech, model_high_priority: null },
-  conversation_flow: { model_choice: choice },
+  conversation_flow: { model_choice: choice, model_temperature: null },
   agent: { metadata: { model } },
 };
 const modern = {
   retell_llm: { model_config: s2s },
-  conversation_flow: { model_config: { type: "cascading", primary } },
+  conversation_flow: {
+    model_config: { type: "cascading", primary, temperature: 0 },
+  },
   agent: override.agent,
 };
 it.each(["phone", "web"])("migrates %s overrides", async (kind) => {
