@@ -328,7 +328,7 @@ describe.skipIf(!API_KEY)("prompts workflow (live Retell API)", () => {
     beforeAll(async () => {
       const flow = await client.conversationFlow.create({
         start_speaker: "agent",
-        model_choice: { type: "cascading", model: "gpt-4.1-mini" },
+        model_config: { type: "cascading", primary: { model: "gpt-5.4-mini" } },
         global_prompt: "You are a flow test agent. Original global prompt.",
         start_node_id: "start",
         nodes: [

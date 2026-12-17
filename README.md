@@ -957,12 +957,31 @@ Batch outbound calling is outside this CLI's intended assistant workflow. Do not
 ```bash
 retell llms list --fields llm_id,is_published
 retell llms get llm_abc
-retell llms create --general-prompt "You are a helpful agent." --model gpt-4.1
+retell llms create --general-prompt "You are a helpful agent." --model gpt-5.4-mini
+retell llms create --s2s-model gpt-realtime-2.1
 retell llms create --file my-llm.json
 retell llms update llm_abc --file updates.json
 retell llms update llm_abc --file updates.json --version 3
 retell llms delete llm_abc
 ```
+
+#### Migrating model settings
+
+[Retell retires legacy fields on January 31, 2027](https://docs.retellai.com/deprecation-notice/2027/01-31_legacy_model_fields). For `llms create`, choose **one** of `--model` (text), `--s2s-model` (speech), or `--file`. Omit model options to keep the API default. For JSON creates and updates, replace `{"model":"gpt-5.4-mini","model_high_priority":true,"model_temperature":0}` with:
+
+```json
+{
+  "model_config": {
+    "type": "cascading",
+    "primary": { "model": "gpt-5.4-mini", "tier": "fast" },
+    "temperature": 0
+  }
+}
+```
+
+For `s2s_model`, use `{"model_config":{"type":"s2s","primary":{"model":"gpt-realtime-2.1"}}}`. For a flow, replace `model_choice` with the cascading shape above. A node in a flow or reusable component takes just `{"model_config":{"primary":{"model":"gpt-5.4-mini"}}}` without `type`. These shapes also apply inside `agent_override.retell_llm` and `agent_override.conversation_flow`, including batch tasks.
+
+The CLI translates legacy fields in memory, not on disk. `model_ultrafast` maps to tier `ultrafast`; `backup_model` becomes `model_config.backup` (for example, `{"model":"gpt-5.4"}`). Use a single format per object. Mixed formats, competing modes or tiers, and priority flags without a model are rejected before submission. Modern `model_config` objects pass through without added defaults. Retell determines model availability.
 
 ### Voices
 

@@ -5,6 +5,7 @@
  * Usage: retell flows create --file <path>
  */
 
+import { migrateFlow } from "../../services/model-config";
 import { readFileSync, existsSync } from "fs";
 import { getRetellClient } from "../../services/retell-client";
 import {
@@ -58,6 +59,7 @@ export async function createFlowCommand(
       return;
     }
 
+    migrateFlow(flowConfig);
     const client = getRetellClient();
 
     // Create the conversation flow

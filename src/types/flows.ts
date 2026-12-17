@@ -12,12 +12,6 @@
 export type StartSpeaker = "user" | "agent";
 
 /**
- * Model choice options for conversation flows
- */
-export type ModelChoice =
-  "gpt-4o" | "gpt-4o-mini" | "claude-3.5-sonnet" | "claude-3.5-haiku";
-
-/**
  * Conversation flow object from the API (simplified)
  * The full schema is complex - we use this for display purposes
  */
@@ -28,7 +22,7 @@ export interface ConversationFlow {
   start_node_id?: string;
   nodes?: unknown[];
   edges?: unknown[];
-  model_choice?: ModelChoice;
+  model_config?: import("retell-sdk/resources/conversation-flow").ConversationFlowResponse["model_config"];
   global_prompt?: string;
   variables?: unknown[];
   components?: unknown[];

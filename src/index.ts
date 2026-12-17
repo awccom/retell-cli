@@ -1418,6 +1418,7 @@ Flow JSON format (minimal):
   {
     "start_speaker": "agent",
     "start_node_id": "node_1",
+    "model_config": { "type": "cascading", "primary": { "model": "gpt-5.4-mini" } },
     "nodes": [...],
     "edges": [...]
   }
@@ -1434,7 +1435,7 @@ flows
   .description("Update an existing conversation flow from a JSON file")
   .requiredOption(
     "-f, --file <path>",
-    "Path to JSON file containing flow updates",
+    "Flow updates JSON; use model_config on flows and nodes",
   )
   .option(
     "--engine-version <number>",
@@ -1712,7 +1713,7 @@ calls
   )
   .option(
     "--agent-override <path>",
-    "Path to JSON file with agent_override block",
+    "agent_override JSON; use model_config in retell_llm or conversation_flow",
   )
   .option(
     "--ignore-e164-validation",
@@ -1743,7 +1744,7 @@ calls
   )
   .option(
     "--agent-override <path>",
-    "Path to JSON file with agent_override block",
+    "agent_override JSON; use model_config in retell_llm or conversation_flow",
   )
   .option("--current-node-id <id>", "Start at this conversation-flow node")
   .option("--current-state <name>", "Start at this Retell-LLM state")
@@ -1845,7 +1846,7 @@ batchCalls
   .requiredOption("--from-number <number>", "Caller number in E.164 format")
   .requiredOption(
     "--tasks <path>",
-    "Path to JSON array of task objects ({to_number, ...})",
+    "JSON task array ({to_number, ...}); use model_config in engine overrides",
   )
   .option("--name <name>", "Friendly name for your reference")
   .option(
@@ -1903,10 +1904,19 @@ llms
   .description(
     "Create a single-prompt Retell LLM; use flows for stateful agents",
   )
-  .option("-f, --file <path>", "Path to JSON file with the full LLM body")
+  .option(
+    "-f, --file <path>",
+    "Full LLM JSON body; use model_config instead of model or s2s_model",
+  )
   .option("--general-prompt <text>", "General system prompt")
-  .option("--model <model>", "Text LLM model (e.g. gpt-4.1)")
-  .option("--s2s-model <model>", "Speech-to-speech model")
+  .option(
+    "--model <model>",
+    "Cascading model_config (e.g. gpt-5.4-mini); excludes --s2s-model and --file",
+  )
+  .option(
+    "--s2s-model <model>",
+    "Speech-to-speech model_config (e.g. gpt-realtime-2.1); excludes --model and --file",
+  )
   .option("--start-speaker <who>", "'user' or 'agent'")
   .option("--begin-message <msg>", "First agent utterance")
   .option("--fields <fields>", "Comma-separated list of fields to return")
@@ -1917,7 +1927,10 @@ llms
 llms
   .command("update <llm_id>")
   .description("Update a Retell LLM (body via --file)")
-  .requiredOption("-f, --file <path>", "Path to JSON file with LLM update body")
+  .requiredOption(
+    "-f, --file <path>",
+    "LLM update JSON; use model_config.primary.model to change models",
+  )
   .option("--version <n>", "Specific version to update", versionSelector)
   .option("--fields <fields>", "Comma-separated list of fields to return")
   .action(async (llmId, options) => {
@@ -2282,7 +2295,9 @@ flowComponents
 
 flowComponents
   .command("create")
-  .description("Create a new flow component (body via --file)")
+  .description(
+    "Create a new flow component (--file JSON; use nodes[].model_config)",
+  )
   .requiredOption("-f, --file <path>", "Path to JSON file with the full body")
   .option("--fields <fields>", "Comma-separated list of fields to return")
   .action(async (options) => {
@@ -2291,7 +2306,9 @@ flowComponents
 
 flowComponents
   .command("update <component_id>")
-  .description("Update a flow component (body via --file)")
+  .description(
+    "Update a flow component (--file JSON; use nodes[].model_config)",
+  )
   .requiredOption("-f, --file <path>", "Path to JSON file with update body")
   .option("--fields <fields>", "Comma-separated list of fields to return")
   .action(async (componentId, options) => {

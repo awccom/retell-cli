@@ -41,7 +41,7 @@ describe("createLlmCommand", () => {
     });
     expect(mockClient.llm.create).toHaveBeenCalledWith({
       general_prompt: "You are a helper.",
-      model: "gpt-4.1",
+      model_config: { type: "cascading", primary: { model: "gpt-4.1" } },
       start_speaker: "agent",
       begin_message: "Hi!",
     });
@@ -68,7 +68,7 @@ describe("createLlmCommand", () => {
   it("creates from --file", async () => {
     const body = {
       general_prompt: "From file",
-      model: "gpt-4.1",
+      model_config: { type: "s2s", primary: { model: "gpt-realtime-2.1" } },
       states: [],
       starting_state: null,
     };

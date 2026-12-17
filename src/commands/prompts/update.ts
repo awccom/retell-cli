@@ -6,6 +6,7 @@
  * the agent's LLM config or conversation flow.
  */
 
+import { migrateNodes } from "../../services/model-config";
 import {
   readFileSync,
   existsSync,
@@ -395,6 +396,8 @@ export async function updatePromptsCommand(
       outputError(error.message, "LOCAL_PROMPTS_ERROR");
       return;
     }
+    if (localPrompts.type === "conversation-flow")
+      migrateNodes(localPrompts.prompts, "nodes.json");
     if (
       promptSource.type === "retell-llm" &&
       localPrompts.type === "retell-llm"

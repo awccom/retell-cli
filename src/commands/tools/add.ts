@@ -5,6 +5,7 @@
  * Supports both Retell LLM and Conversation Flow agents.
  */
 
+import { migrateComponents } from "../../services/model-config";
 import { readFileSync, existsSync } from "fs";
 import { getRetellClient } from "../../services/retell-client";
 import { assertLlmEditAllowed } from "../../services/multi-prompt";
@@ -227,6 +228,7 @@ export async function addToolCommand(
           tools: compTools as any,
         };
 
+        migrateComponents(updatedComponents, "conversation_flow");
         await client.conversationFlow.update(source.flowId, {
           components: updatedComponents as any,
         });

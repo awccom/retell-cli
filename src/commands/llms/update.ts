@@ -5,6 +5,7 @@
  * Usage: retell llms update <llm_id> --file <path> [--version <n>]
  */
 
+import { migrateLlm } from "../../services/model-config";
 import { getRetellClient } from "../../services/retell-client";
 import {
   outputJson,
@@ -34,11 +35,12 @@ export async function updateLlmCommand(
     const rawBody = readJsonObjectFile(options.file, "--file");
     if (Object.keys(rawBody).length === 0) {
       const err = new Error(
-        "--file body is empty. Pass at least one mutation field (e.g. general_prompt, model).",
+        "--file body is empty. Pass at least one mutation field (e.g. general_prompt, model_config).",
       );
       err.name = "ValidationError";
       throw err;
     }
+    migrateLlm(rawBody);
     const body = rawBody as unknown as LlmUpdateParams;
 
     if (options.version !== undefined) {

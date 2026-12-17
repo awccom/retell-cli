@@ -5,6 +5,7 @@
  * Usage: retell calls create-web --agent-id <id> [options]
  */
 
+import { migrateOverride } from "../../services/model-config";
 import { validateHandbookConfig } from "../../services/handbook-config";
 import { getRetellClient } from "../../services/retell-client";
 import {
@@ -70,6 +71,7 @@ export async function createWebCallCommand(
         "voice",
         "--agent-override: agent",
       );
+      migrateOverride(override);
       params.agent_override =
         override as unknown as CallCreateWebCallParams.AgentOverride;
     }

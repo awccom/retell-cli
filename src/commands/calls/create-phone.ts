@@ -5,6 +5,7 @@
  * Usage: retell calls create-phone --from-number <n> --to-number <n> [options]
  */
 
+import { migrateOverride } from "../../services/model-config";
 import { validateHandbookConfig } from "../../services/handbook-config";
 import { getRetellClient } from "../../services/retell-client";
 import {
@@ -79,6 +80,7 @@ export async function createPhoneCallCommand(
         "voice",
         "--agent-override: agent",
       );
+      migrateOverride(override);
       params.agent_override =
         override as unknown as CallCreatePhoneCallParams.AgentOverride;
     }
