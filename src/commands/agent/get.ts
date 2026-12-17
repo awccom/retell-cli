@@ -6,6 +6,7 @@
  * for update operations.
  */
 
+import { forInspection } from "../../services/contact-memory";
 import { getRetellClient } from "../../services/retell-client";
 import {
   outputJson,
@@ -39,7 +40,7 @@ export async function getAgentCommand(
     // Apply field filtering if specified
     if (options.fields) {
       const fields = options.fields.split(",").map((f) => f.trim());
-      const filtered = filterFields(agent, fields);
+      const filtered = filterFields(forInspection(agent), fields);
       outputJson(filtered);
     } else {
       outputJson(agent);

@@ -297,6 +297,22 @@ retell agents create --voice 11labs-Adrian --flow-id cf_xxx
 retell agents create --file agent-config.json
 ```
 
+#### Contact memory for phone calls and SMS
+
+Inspect the two settings independently. `enable_read` controls whether the agent uses saved memory in its prompt. `enable_update` controls whether it rewrites memory after a conversation. Turning off reading does not remove contact dynamic variables.
+
+```bash
+retell agent get agent_abc --fields agent_id,contact_memory_config
+retell agents info agent_abc --fields contact_memory_config.enable_read
+retell chat-agents get ca_abc --fields contact_memory_config.enable_update
+```
+
+For **existing agents** without a config, these projections show both flags as `false`. Unfiltered detail output keeps the original response. On **creation**, Retell defaults reading to `true` and updating to `false`. To keep both off, include `"contact_memory_config":{"enable_read":false,"enable_update":false}` in the full voice or chat agent creation file. The CLI adds neither flag.
+
+For an [update](https://docs.retellai.com/api-references/update-agent), save `{"contact_memory_config":{"enable_update":false}}` as `memory.json` to disable writing without changing reading. To change reading alone, supply only `enable_read`. Use JSON booleans, not strings or `null`. An empty config changes nothing. Preview a voice update with `retell agent update agent_abc --file memory.json --dry-run`. The preview compares only requested flags. `chat-agents update` accepts the same JSON but has no dry run.
+
+Writing memory requires conversation data storage and is unavailable for payment agents. Chat agents also need `end_chat_after_silence_ms` set.
+
 #### Agent handbooks (`handbook_config`)
 
 [Retell ends support for legacy handbook settings on December 23, 2026](https://docs.retellai.com/deprecation-notice/2026/12-23_legacy_handbook_config). The CLI checks that `handbook_config` and each entry are JSON objects and rejects old names before sending a request, even for `agent update --dry-run`.

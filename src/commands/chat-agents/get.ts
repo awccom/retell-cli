@@ -2,6 +2,7 @@
  * Chat Agents Get Command
  */
 
+import { forInspection } from "../../services/contact-memory";
 import { getRetellClient } from "../../services/retell-client";
 import {
   outputJson,
@@ -30,7 +31,7 @@ export async function getChatAgentCommand(
 
     const output = options.fields
       ? filterFields(
-          agent,
+          forInspection(agent),
           options.fields.split(",").map((f) => f.trim()),
         )
       : agent;
