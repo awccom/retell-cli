@@ -39,12 +39,13 @@ function convert(body: Body, path: string, kind: "llm" | "flow" | "node") {
     // null-only reset below: there is no primary model to map it to.
     const speech = body.s2s_model != null;
     const high = body.model_high_priority ?? undefined;
+    const ultra = body.model_ultrafast ?? undefined;
     if (
       speech &&
       (body.model != null ||
-        high !== undefined ||
-        "model_ultrafast" in body ||
-        "backup_model" in body)
+        (high !== undefined && high !== false) ||
+        (ultra !== undefined && ultra !== false) ||
+        body.backup_model != null)
     )
       invalid(path, "Cannot combine s2s_model with text model settings");
     if (
@@ -54,12 +55,9 @@ function convert(body: Body, path: string, kind: "llm" | "flow" | "node") {
       "model_ultrafast" in body
     ) {
       config.type = speech ? "s2s" : "cascading";
-      config.primary = primary(
-        speech ? body.s2s_model : body.model,
-        high,
-        body.model_ultrafast,
-        path,
-      );
+      config.primary = speech
+        ? primary(body.s2s_model, undefined, undefined, path)
+        : primary(body.model, high, ultra, path);
     }
   } else if ("model_choice" in body) {
     const choice = body.model_choice;
@@ -100,7 +98,7 @@ function convert(body: Body, path: string, kind: "llm" | "flow" | "node") {
       config.temperature = 0;
     else invalid(path, "Expected numeric model_temperature");
   }
-  if (keys.includes("backup_model")) {
+  if (keys.includes("backup_model") && config.type !== "s2s") {
     const backup = body.backup_model;
     if (typeof backup === "string")
       config.backup = primary(

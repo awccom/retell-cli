@@ -66,6 +66,11 @@ it.each([
   { model: null },
   { s2s_model: null },
   { model_high_priority: null },
+  { model_ultrafast: null },
+  { model, model_temperature: null },
+  { s2s_model: speech, model_high_priority: true },
+  { s2s_model: speech, model_ultrafast: true },
+  { s2s_model: speech, model_high_priority: 0 },
   { model: null, s2s_model: null, model_temperature: 0 },
   { model, model_high_priority: true, model_ultrafast: true },
   { s2s_model: speech, backup_model: model },
@@ -75,7 +80,12 @@ it.each([
   rejected("model_config");
 });
 it("migrates text with inactive speech and priority selectors", async () => {
-  fixture({ model, s2s_model: null, model_high_priority: null });
+  fixture({
+    model,
+    s2s_model: null,
+    model_high_priority: null,
+    model_ultrafast: null,
+  });
   await createLlmCommand({ file });
   expect(send).toHaveBeenCalledWith({
     model_config: { type: "cascading", primary: { model } },
@@ -184,7 +194,13 @@ it.each(["create", "update"])("migrates reusable component %s", async (op) => {
   }
 });
 const override = {
-  retell_llm: { model: null, s2s_model: speech, model_high_priority: null },
+  retell_llm: {
+    model: null,
+    s2s_model: speech,
+    model_high_priority: false,
+    model_ultrafast: false,
+    backup_model: null,
+  },
   conversation_flow: { model_choice: choice, model_temperature: null },
   agent: { metadata: { model } },
 };
