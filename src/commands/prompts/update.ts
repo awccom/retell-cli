@@ -16,8 +16,9 @@ import {
 import { join } from "path";
 import {
   resolvePromptSource,
-  type AgentVersionState,
+  type PromptSource,
 } from "../../services/prompt-resolver";
+import { assertLlmEditAllowed } from "../../services/multi-prompt";
 import { getRetellClient } from "../../services/retell-client";
 import {
   outputJson,
@@ -107,7 +108,7 @@ export function detectRemoteConflict(
     remote_resource_id: remote.resource_id,
   };
 
-  if (localResourceId && localResourceId !== remote.resource_id) {
+  if (!localResourceId || localResourceId !== remote.resource_id) {
     return { ...base, reason: "resource_changed" };
   }
 
@@ -168,7 +169,6 @@ function validateAgentId(agentId: string): void {
 function recordRemoteState(
   metadataPath: string,
   metadata: LocalMetadata,
-  resource: { llm_id: string } | { conversation_flow_id: string },
   updated: { version?: number; last_modification_timestamp?: number } | null,
   promptHash: string | undefined,
 ): string | undefined {
@@ -181,9 +181,6 @@ function recordRemoteState(
   }
   const next: LocalMetadata = {
     ...metadata,
-    // After a forced update to a repointed agent, the local copy now tracks
-    // the new resource; keep it from being flagged as resource_changed again.
-    ...resource,
     version: updated.version,
     remote_modified_at: updated.last_modification_timestamp,
     ...(promptHash !== undefined && { remote_prompt_hash: promptHash }),
@@ -223,8 +220,10 @@ interface DraftTarget {
 async function ensureDraft(
   client: ReturnType<typeof getRetellClient>,
   agentId: string,
-  agent: AgentVersionState | undefined,
+  source: Exclude<PromptSource, { type: "custom-llm" }>,
+  pullHint: string,
 ): Promise<DraftTarget> {
+  const { agent } = source;
   if (!agent?.isPublished) {
     return {
       agentVersion: agent?.version,
@@ -239,11 +238,29 @@ async function ensureDraft(
   const draft = await client.agent.createVersion(agentId, {
     base_version: agent.version,
   });
-  const engine = draft.response_engine as { version?: number | null };
+  const engine = draft.response_engine;
+  if (
+    source.type === "retell-llm"
+      ? engine?.type !== "retell-llm" || engine.llm_id !== source.llmId
+      : engine?.type !== "conversation-flow" ||
+        engine.conversation_flow_id !== source.flowId
+  ) {
+    return outputError(
+      `Draft created with a different response engine. No prompts were written. ${pullHint}`,
+      "REMOTE_CHANGED",
+      {
+        reason: "resource_changed",
+        draft_created: { base_version: agent.version },
+        agent_version: draft.version,
+      },
+    );
+  }
   return {
     agentVersion: draft.version,
     engineVersion:
-      typeof engine?.version === "number" ? engine.version : undefined,
+      "version" in engine && typeof engine.version === "number"
+        ? engine.version
+        : undefined,
     createdFrom: agent.version,
   };
 }
@@ -337,10 +354,10 @@ export async function updatePromptsCommand(
       return;
     }
 
-    // Validate type matches
+    const pullHint = `Keep your local edits and pull into a new directory: 'retell prompts pull ${agentId} --output ./fresh-prompts'.`;
     if (metadata.type !== promptSource.type) {
       outputError(
-        `Type mismatch: local files are ${metadata.type}, but agent uses ${promptSource.type}. Pull prompts again to sync.`,
+        `Type mismatch: local files are ${metadata.type}, but agent uses ${promptSource.type}. ${pullHint}`,
         "TYPE_MISMATCH",
       );
       return;
@@ -361,17 +378,35 @@ export async function updatePromptsCommand(
           : hashFlowPrompts(promptSource.prompts),
     });
 
-    // Handle dry-run mode
-    if (options.dryRun) {
-      // Load local prompts
-      let localPrompts;
-      try {
-        localPrompts = loadLocalPrompts(agentId, agentDir);
-      } catch (error: any) {
-        outputError(error.message, "LOCAL_PROMPTS_ERROR");
-        return;
-      }
+    // --force can override a content conflict, never a change of target.
+    if (conflict?.reason === "resource_changed") {
+      outputError(
+        `Agent uses ${conflict.remote_resource_id}, but the local engine is ${conflict.local_resource_id || "unknown"}. ${pullHint}`,
+        "REMOTE_CHANGED",
+        { ...conflict },
+      );
+      return;
+    }
 
+    let localPrompts;
+    try {
+      localPrompts = loadLocalPrompts(agentId, agentDir);
+    } catch (error: any) {
+      outputError(error.message, "LOCAL_PROMPTS_ERROR");
+      return;
+    }
+    if (
+      promptSource.type === "retell-llm" &&
+      localPrompts.type === "retell-llm"
+    ) {
+      assertLlmEditAllowed(
+        promptSource.prompts,
+        localPrompts.prompts,
+        ` ${pullHint}`,
+      );
+    }
+
+    if (options.dryRun) {
       // Generate diff
       let diff;
       try {
@@ -399,28 +434,17 @@ export async function updatePromptsCommand(
 
     if (conflict && !options.force) {
       outputError(
-        conflict.reason === "resource_changed"
-          ? `Agent now uses ${conflict.remote_resource_id}, but local files were pulled from ${conflict.local_resource_id}. Updating would overwrite a different resource. Run 'retell prompts pull ${agentId}' to sync (this overwrites local files), or re-run with --force to overwrite the remote.`
-          : `Remote prompts changed since they were pulled (local version ${conflict.local_version}, remote version ${conflict.remote_version}). Updating would overwrite those changes. Run 'retell prompts pull ${agentId}' to sync (this overwrites local files), 'retell prompts diff ${agentId}' to compare, or re-run with --force to overwrite the remote.`,
+        `Remote prompts changed since they were pulled (local version ${conflict.local_version}, remote version ${conflict.remote_version}). Updating would overwrite those changes. Run 'retell prompts pull ${agentId}' to sync (this overwrites local files), 'retell prompts diff ${agentId}' to compare, or re-run with --force to overwrite the remote.`,
         "REMOTE_CHANGED",
         { ...conflict },
       );
       return;
     }
 
-    // Load local prompts using shared utility
-    let localPrompts;
-    try {
-      localPrompts = loadLocalPrompts(agentId, agentDir);
-    } catch (error: any) {
-      outputError(error.message, "LOCAL_PROMPTS_ERROR");
-      return;
-    }
-
     // Update based on type. Published versions are never modified: if the
     // latest agent version is published, edits go to a newly created draft.
     const client = getRetellClient();
-    const target = await ensureDraft(client, agentId, promptSource.agent);
+    const target = await ensureDraft(client, agentId, promptSource, pullHint);
     const draftInfo = {
       ...(target.agentVersion !== undefined && {
         agent_version: target.agentVersion,
@@ -452,7 +476,6 @@ export async function updatePromptsCommand(
       const warning = recordRemoteState(
         metadataPath,
         metadata,
-        { llm_id: promptSource.llmId },
         updated,
         updated ? hashLlmPrompts(updated) : undefined,
       );
@@ -480,7 +503,6 @@ export async function updatePromptsCommand(
       const warning = recordRemoteState(
         metadataPath,
         metadata,
-        { conversation_flow_id: promptSource.flowId },
         updated,
         updated ? hashFlowPrompts(updated as any) : undefined,
       );

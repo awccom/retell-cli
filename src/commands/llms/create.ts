@@ -12,6 +12,7 @@ import {
   filterFields,
 } from "../../services/output-formatter";
 import { readJsonObjectFile } from "../../services/json-arg";
+import { assertSinglePrompt } from "../../services/multi-prompt";
 import type { LlmCreateParams } from "retell-sdk/resources/llm";
 
 export interface CreateLlmOptions {
@@ -64,6 +65,7 @@ export async function createLlmCommand(
         params.begin_message = options.beginMessage;
     }
 
+    assertSinglePrompt(params);
     const client = getRetellClient();
     const llm = await client.llm.create(params);
 
