@@ -691,6 +691,11 @@ Examples:
   $ retell agent update agent_123abc --file config.json --dry-run
   $ retell agent update agent_123abc --file analysis.json --engine-version 2
 
+Fish Audio S1 to S3 Pro (automatic December 30, 2026):
+  Keep the voice ID and remove legacy emotion tags like (happy) from prompts.
+  Save { "voice_model": "s3-pro" } as voice.json and preview the change:
+  $ retell agent update agent_123abc --file voice.json --dry-run
+
 Example JSON for post-call analysis:
   {
     "post_call_analysis_model": "claude-4.5-sonnet",

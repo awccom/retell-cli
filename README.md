@@ -983,7 +983,18 @@ For `s2s_model`, use `{"model_config":{"type":"s2s","primary":{"model":"gpt-real
 
 The CLI translates legacy fields in memory, not on disk. `model_ultrafast` maps to tier `ultrafast`; `backup_model` becomes `model_config.backup` (for example, `{"model":"gpt-5.4"}`). Use a single format per object. Mixed formats, competing modes or tiers, and priority flags without a model are rejected before submission. Modern `model_config` objects pass through without added defaults. Retell determines model availability.
 
+#### When to switch models
+
+Translating field names does not change the model you selected. Check [Retell’s deprecation notices](https://docs.retellai.com/deprecation-notice/overview) before migrating a draft.
+
+- **GPT-4.1 and GPT-4.1 mini:** Retell recommends testing and switching **before January 14, 2027**. This is not a hard cutoff. Retell plans limited availability until **April 10, 2027**, when remaining configurations move to `tell-1` and `gpt-5.6-luna`, respectively. Check post-call analysis separately from the conversation model.
+- **Speech-to-speech:** On **January 19, 2027**, Retell automatically moves `gpt-realtime` to `gpt-realtime-2.1` and `gpt-realtime-mini` to `gpt-realtime-2.1-mini`.
+
 ### Voices
+
+**Fish Audio S1:** At midnight Pacific on **December 30, 2026**, Retell switches `s1` to S3 Pro (`s3-pro`) and routes subsequent `s1` requests to S3 Pro. Keep the same voice ID. Remove S1 emotion tags such as `(happy)` from greetings and prompts. Test a familiar greeting on a draft and compare volume and delivery.
+
+To preview the configuration change, save `{"voice_model":"s3-pro"}` as `voice.json` and run `retell agent update agent_abc --file voice.json --dry-run`. This reads the agent and shows the diff; it does not change the agent or play audio.
 
 ```bash
 retell voices list --fields voice_id,voice_name,provider
