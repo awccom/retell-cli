@@ -461,6 +461,21 @@ retell agents info agent_123abc
 
 ---
 
+#### Per-call handbook overrides
+
+For `calls create-phone` and `calls create-web`, the `--agent-override` file contains the override itself, not an `agent_override` wrapper. For example, to use the customer support handbook without colloquial rewriting:
+
+```json
+{
+  "agent": {
+    "handbook_config": { "customer_support": {} },
+    "enable_colloquial_model": false
+  }
+}
+```
+
+For a batch, place this object in each applicable task's `agent_override` field. See [Agent handbooks](../README.md#agent-handbooks-handbook_config) for legacy names, prompt preservation and update semantics.
+
 ### Prompts
 
 Commands for managing agent prompts.
