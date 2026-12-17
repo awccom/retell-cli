@@ -651,6 +651,8 @@ retell flow-components list --limit 25 --pagination-key next --sort-order ascend
 retell tests runs list batch_job_123 --limit 25 --pagination-key next
 ```
 
+For owned numbers matching a nickname or number, use `retell phone-numbers search --query Support --limit 25`. If `has_more` is true, repeat that command with `--pagination-key <pagination_key>`. This filters your inventory; it does not search numbers for purchase.
+
 Chats can be ended or deleted depending on the workflow:
 
 ```bash

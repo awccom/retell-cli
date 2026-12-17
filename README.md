@@ -766,6 +766,18 @@ retell phone-numbers list --limit 25 --sort-order descending
 retell phone-numbers list --fields phone_number,nickname,inbound_agents,outbound_agents
 ```
 
+#### `retell phone-numbers search [options]`
+
+Search numbers your organization already owns, not numbers available for purchase. Use `--query` for a substring of a number, formatted number or nickname. Combine it with `--filter` (JSON or `@path`) or `--filter-file` for other [phone number criteria](https://docs.retellai.com/api-references/list-phone-numbers). Pass the criteria object itself, without a `filter_criteria` wrapper. Filters combine with AND.
+
+```bash
+retell phone-numbers search --query Support --limit 25 --sort-order ascending
+retell phone-numbers search --filter '{"inbound_agents":[{"agent_id":"agent_123","version":[2]}]}'
+retell phone-numbers search --filter '{"sms":{"type":"boolean","op":"eq","value":true}}' --fields phone_number,nickname
+```
+
+Each request returns one page (limit 1–1000). When `has_more` is true, repeat the same filters and sort order with `--pagination-key` set to the returned `pagination_key`. `--fields` selects the same item fields as `list` without dropping pagination metadata.
+
 #### `retell phone-numbers get <phone_number> [options]`
 
 Get details of a specific phone number.

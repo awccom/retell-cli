@@ -60,6 +60,7 @@ import { createFlowCommand } from "./commands/flows/create";
 import { updateFlowCommand } from "./commands/flows/update";
 import { deleteFlowCommand } from "./commands/flows/delete";
 import { listPhoneNumbersCommand } from "./commands/phone-numbers/list";
+import { searchPhoneNumbersCommand } from "./commands/phone-numbers/search";
 import { getPhoneNumberCommand } from "./commands/phone-numbers/get";
 import { importPhoneNumberCommand } from "./commands/phone-numbers/import";
 import { createPhoneNumberCommand } from "./commands/phone-numbers/create";
@@ -1526,6 +1527,29 @@ Examples:
   .action(async (options) => {
     await listPhoneNumbersCommand(options);
   });
+
+phoneNumbers
+  .command("search")
+  .description("Search owned numbers, not numbers available for purchase")
+  .option(
+    "--query <text>",
+    "Match part of a number, formatted number or nickname",
+  )
+  .option("--filter <json>", "Phone number filter criteria as JSON or @path")
+  .option("--filter-file <path>", "Read filter criteria from a JSON file")
+  .option("--limit <n>", "Page size (1-1000)")
+  .option("--pagination-key <key>", "Pagination key for the next page")
+  .option("--sort-order <order>", "ascending or descending")
+  .option("--fields <fields>", "Comma-separated item fields to return")
+  .addHelpText(
+    "after",
+    `
+Provide at least one filter. Repeat the filters with --pagination-key for the next page.
+  $ retell phone-numbers search --query Support --limit 10
+  $ retell phone-numbers search --filter '{"inbound_agents":[{"agent_id":"agent_123"}]}'
+`,
+  )
+  .action(searchPhoneNumbersCommand);
 
 phoneNumbers
   .command("get <phone_number>")
