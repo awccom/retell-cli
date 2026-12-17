@@ -641,6 +641,17 @@ retell chat-agents delete-version ca_123abc --version 2
 
 Dynamic-variable flags such as `--dynamic-variables` require a JSON object with string values, for example `{"customer_name":"Avery"}`.
 
+#### Inspect dialer campaigns without launching one
+
+`retell campaigns list --search-query Demo --limit 10 --sort-order ascending` matches an ID or name substring (case-sensitive). Filter campaigns by `status` or `created_timestamp`. `retell campaigns status camp_abc` reads the campaign's current status, not the state of an individual enrollment.
+
+```bash
+retell campaign-contacts list camp_abc --sort-order asc --filter '{"connected":{"type":"boolean","op":"eq","value":false}}' --fields campaign_contact_id,stage
+retell campaign-contacts status camp_abc enrollment_xyz
+```
+
+Use the enrollment ID, not the underlying contact ID. Enrollment filters also support `stage`, `contacted`, `created_timestamp`, `failed_reason`, `campaign_contact_id`, `contact_id`, `current_node_id` and `phone_number`. Supply typed criteria via `--filter` or `--filter-file`. Keep `--limit`, filters and sort unchanged while passing the last `pagination_key` to `--pagination-key`. Campaigns accept `ascending`/`descending`; enrollments accept `asc`/`desc`.
+
 #### Refresh a knowledge base
 
 Run `retell kb refresh kb_abc` once. The CLI disables submission retries and reads the KB back. Even `current_status: "complete"` can describe the previous update. If the read fails after acceptance, check `retell kb get kb_abc --fields status` rather than repeating the refresh.
