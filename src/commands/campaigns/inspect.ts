@@ -28,6 +28,10 @@ function checkId(value: string) {
   if (!/^[a-zA-Z0-9_-]+$/.test(value))
     invalid("Expected a campaign or enrollment ID");
 }
+function checkFields(fields?: string) {
+  if (fields?.split(",").some((field) => !field.trim()))
+    invalid("--fields requires non-empty comma-separated names");
+}
 function project(data: unknown, fields?: string) {
   return fields === undefined
     ? data
@@ -42,6 +46,7 @@ function listParams<T, const S extends string[]>(
   schema: z.ZodType<T>,
   sortOrders: S,
 ) {
+  checkFields(options.fields);
   if (options.filter !== undefined) requireNonEmpty(options.filter, "--filter");
   const filter = schema.optional().safeParse(loadListFilter(options));
   if (!filter.success)
@@ -96,6 +101,7 @@ async function listEnrollments(id: string, options: ListOptions) {
 async function getCampaign(id: string, fields?: string) {
   try {
     checkId(id);
+    checkFields(fields);
     outputJson(project(await getRetellClient().campaign.get(id), fields));
   } catch (error) {
     handleSdkError(error);
@@ -105,6 +111,7 @@ async function getEnrollment(id: string, enrollment: string, fields?: string) {
   try {
     checkId(id);
     checkId(enrollment);
+    checkFields(fields);
     const data = await getRetellClient().campaignContact.get(enrollment, {
       campaign_id: id,
     });
@@ -145,7 +152,7 @@ export function registerCampaignCommands(program: Command): void {
     .action((id, options) => getCampaign(id, options.fields));
   campaigns
     .command("status <campaign_id>")
-    .description("Read only campaign ID and status")
+    .description("Display campaign ID and status from the full record")
     .action((id) => getCampaign(id, "campaign_id,status"));
   const contacts = program
     .command("campaign-contacts")
@@ -168,7 +175,7 @@ export function registerCampaignCommands(program: Command): void {
     );
   contacts
     .command("status <campaign_id> <campaign_contact_id>")
-    .description("Read only enrollment ID and stage")
+    .description("Display enrollment ID and stage from the full record")
     .action((id, enrollment) =>
       getEnrollment(id, enrollment, "campaign_contact_id,stage"),
     );

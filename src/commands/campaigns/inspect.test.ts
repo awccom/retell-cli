@@ -41,6 +41,16 @@ function checkRequest(method: string, path: string, body?: unknown) {
 }
 
 describe("read-only campaign commands", () => {
+  it.each(["", " ", "stage,", ",,", "name, ,status"])(
+    "rejects empty projection entries before requesting data: %j",
+    async (fields) => {
+      await run("campaigns", "list", "--fields", fields);
+      expect(request).not.toHaveBeenCalled();
+      expect(handleSdkError).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "ValidationError" }),
+      );
+    },
+  );
   it("registers no lifecycle actions", () => {
     expect(program.commands.map((cmd) => cmd.name())).toEqual([
       "campaigns",

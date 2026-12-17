@@ -1004,7 +1004,7 @@ retell campaign-contacts get camp_abc enrollment_xyz --fields stage,connected
 retell campaign-contacts status camp_abc enrollment_xyz
 ```
 
-Use `campaign_contact_id` from the enrollment list, **not** `contact_id`. Prefer `status` or narrow `--fields` because full results can include personal data and conversation history. For both lists, repeat the same filters and sort with `--pagination-key <pagination_key>` while `has_more` is true. Enrollment `total` counts all matching records, not just the current page.
+Use `campaign_contact_id` from the enrollment list, **not** `contact_id`. `status` and `--fields` limit displayed output only. The CLI still retrieves full records, which may contain personal data and conversation history. For both lists, repeat the same filters and sort with `--pagination-key <pagination_key>` while `has_more` is true. Enrollment `total` counts all matching records, not just the current page.
 
 **Lifecycle operations not implemented:** The SDK can create a draft only by omitting `schedule_type`; including it can launch the campaign during creation. Creation, editing, duplication, validation, upload-and-launch, number purchases, launch/pause/resume/stop, deletion and stopping individual enrollments are outside these commands.
 
