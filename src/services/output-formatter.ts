@@ -181,7 +181,7 @@ export function outputJson(data: unknown): void {
  * Whether compact (single-line) JSON output is enabled.
  * Set via the global `--compact` flag or RETELL_OUTPUT=compact.
  */
-export function isCompactOutput(): boolean {
+function isCompactOutput(): boolean {
   return process.env.RETELL_OUTPUT === "compact";
 }
 
@@ -322,23 +322,6 @@ export function handleSdkError(
 
   // Completely unknown error type
   outputError("An unexpected error occurred", "UNKNOWN_ERROR", extra);
-}
-
-/**
- * Output a success message (for operations that don't return data)
- *
- * @param message Success message
- * @param data Optional additional data
- */
-export function outputSuccess(
-  message: string,
-  data?: Record<string, unknown>,
-): void {
-  const output = {
-    message,
-    ...data,
-  };
-  outputJson(output);
 }
 
 /**

@@ -18,7 +18,7 @@ import { z } from "zod";
 
 // ===== CONFIG SCHEMA =====
 
-export const ConfigSchema = z.object({
+const ConfigSchema = z.object({
   apiKey: z.string().min(1, "API key cannot be empty"),
   defaultFormat: z.enum(["json", "text"]).default("json"),
 });
@@ -258,11 +258,4 @@ export function configFileExists(options: ConfigPathOptions = {}): boolean {
  */
 export function getConfigFilePath(options: ConfigPathOptions = {}): string {
   return getConfigPathForScope(options);
-}
-
-/**
- * Check if running with environment variable override.
- */
-export function isUsingEnvVar(): boolean {
-  return getApiKeyFromEnv() !== null;
 }

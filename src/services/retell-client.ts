@@ -68,12 +68,3 @@ export function getRetellClient(): Retell {
 export function resetClient(): void {
   clientInstance = null;
 }
-
-/**
- * Check if the client has been initialized
- *
- * @returns {boolean} True if client instance exists
- */
-export function isClientInitialized(): boolean {
-  return clientInstance !== null;
-}
