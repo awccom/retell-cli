@@ -5,6 +5,7 @@
  * full body via --file.
  */
 
+import { validateHandbookConfig } from "../../services/handbook-config";
 import { getRetellClient } from "../../services/retell-client";
 import {
   outputJson,
@@ -81,6 +82,7 @@ export async function createChatAgentCommand(
       if (options.name) params.agent_name = options.name;
     }
 
+    validateHandbookConfig(params, "chat");
     const client = getRetellClient();
     const agent = await client.chatAgent.create(params);
 

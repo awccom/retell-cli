@@ -4,6 +4,7 @@
  * Updates a chat agent. Body must come from a JSON file.
  */
 
+import { validateHandbookConfig } from "../../services/handbook-config";
 import { getRetellClient } from "../../services/retell-client";
 import {
   outputJson,
@@ -31,6 +32,7 @@ export async function updateChatAgentCommand(
       err.name = "ValidationError";
       throw err;
     }
+    validateHandbookConfig(rawBody, "chat");
     const body = rawBody as unknown as ChatAgentUpdateParams;
 
     const client = getRetellClient();
