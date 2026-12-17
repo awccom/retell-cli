@@ -63,12 +63,50 @@ it.each([
   { model, s2s_model: speech },
   { model, model_config: s2s },
   { model_high_priority: true },
+  { model: null },
+  { s2s_model: null },
+  { model_high_priority: null },
+  { model: null, s2s_model: null, model_temperature: 0 },
   { model, model_high_priority: true, model_ultrafast: true },
   { s2s_model: speech, backup_model: model },
 ])("rejects ambiguous legacy files %j", async (body) => {
   fixture(body);
   await updateLlmCommand("id", { file });
   rejected("model_config");
+});
+it("migrates text with inactive speech and priority selectors", async () => {
+  fixture({ model, s2s_model: null, model_high_priority: null });
+  await createLlmCommand({ file });
+  expect(send).toHaveBeenCalledWith({
+    model_config: { type: "cascading", primary: { model } },
+  });
+});
+it("migrates speech with inactive text settings", async () => {
+  fixture({ model: null, s2s_model: speech, model_high_priority: null });
+  await updateLlmCommand("id", { file });
+  expect(send).toHaveBeenCalledWith("id", { model_config: s2s });
+});
+it("does not copy stray flow fields into a node config", async () => {
+  fixture({
+    nodes: [
+      { model_choice: { model }, model_temperature: 0, backup_model: model },
+    ],
+  });
+  await updateFlowCommand("id", { file });
+  expect(send).toHaveBeenCalledWith("id", {
+    nodes: [
+      {
+        model_config: { primary: { model } },
+        model_temperature: 0,
+        backup_model: model,
+      },
+    ],
+  });
+});
+it("rejects an unrepresentable legacy temperature reset explicitly", async () => {
+  fixture({ model_temperature: null });
+  await updateFlowCommand("id", { file });
+  rejected("model_temperature");
 });
 it("migrates legacy text and preserves zero and tier", async () => {
   fixture({
@@ -146,7 +184,7 @@ it.each(["create", "update"])("migrates reusable component %s", async (op) => {
   }
 });
 const override = {
-  retell_llm: { s2s_model: speech },
+  retell_llm: { model: null, s2s_model: speech, model_high_priority: null },
   conversation_flow: { model_choice: choice },
   agent: { metadata: { model } },
 };

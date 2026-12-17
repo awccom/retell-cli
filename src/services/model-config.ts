@@ -35,14 +35,20 @@ function convert(body: Body, path: string, kind: "llm" | "flow" | "node") {
     invalid(path, `Cannot combine ${keys.join(", ")} with model_config`);
   const config: Body = {};
   if (kind === "llm") {
-    const speech = "s2s_model" in body;
+    // Legacy exports can include null inactive selectors. Still validate a
+    // null-only reset below: there is no primary model to map it to.
+    const speech = body.s2s_model != null;
+    const high = body.model_high_priority ?? undefined;
     if (
       speech &&
-      keys.some((key) => key !== "s2s_model" && key !== "model_temperature")
+      (body.model != null ||
+        high !== undefined ||
+        "model_ultrafast" in body ||
+        "backup_model" in body)
     )
       invalid(path, "Cannot combine s2s_model with text model settings");
     if (
-      speech ||
+      "s2s_model" in body ||
       "model" in body ||
       "model_high_priority" in body ||
       "model_ultrafast" in body
@@ -50,7 +56,7 @@ function convert(body: Body, path: string, kind: "llm" | "flow" | "node") {
       config.type = speech ? "s2s" : "cascading";
       config.primary = primary(
         speech ? body.s2s_model : body.model,
-        body.model_high_priority,
+        high,
         body.model_ultrafast,
         path,
       );
@@ -81,12 +87,12 @@ function convert(body: Body, path: string, kind: "llm" | "flow" | "node") {
       `${path}.model_choice`,
     );
   }
-  if ("model_temperature" in body) {
+  if (keys.includes("model_temperature")) {
     if (typeof body.model_temperature !== "number")
       invalid(path, "Expected numeric model_temperature");
     config.temperature = body.model_temperature;
   }
-  if ("backup_model" in body) {
+  if (keys.includes("backup_model")) {
     const backup = body.backup_model;
     if (typeof backup === "string")
       config.backup = primary(
