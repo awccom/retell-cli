@@ -16,6 +16,7 @@ import {
   withPaginationMetadata,
 } from "../../services/paginated-response";
 import { loadListFilter } from "../../services/list-filter";
+import { parseCallCriteria } from "./criteria";
 import {
   parseNonNegativeIntegerFlag,
   parsePositiveIntegerFlag,
@@ -46,6 +47,8 @@ export async function listTranscriptsCommand(
     };
 
     if (options.paginationKey !== undefined) {
+      if (!options.paginationKey.trim())
+        throwValidation("Empty --pagination-key");
       query.pagination_key = options.paginationKey;
     }
     if (options.skip !== undefined) {
@@ -60,8 +63,8 @@ export async function listTranscriptsCommand(
     if (options.includeTotal) query.include_total = true;
 
     const filter = loadListFilter(options);
-    if (filter) {
-      query.filter_criteria = filter as CallListParams["filter_criteria"];
+    if (options.filter !== undefined || options.filterFile !== undefined) {
+      query.filter_criteria = parseCallCriteria(filter);
     }
 
     const client = getRetellClient();

@@ -11,7 +11,10 @@ import {
   handleSdkError,
   filterFields,
 } from "../../services/output-formatter";
-import { getPaginatedItems } from "../../services/paginated-response";
+import {
+  getPaginatedItems,
+  getPaginatedResult,
+} from "../../services/paginated-response";
 import type { CallListParams } from "retell-sdk/resources/call";
 import { z } from "zod";
 
@@ -70,12 +73,17 @@ interface SearchOptions {
   since?: string;
   until?: string;
   limit?: number;
+  paginationKey?: string;
+  includeTotal?: boolean;
   fields?: string;
 }
 
 interface SearchResult {
   results: any[];
   total_count: number;
+  has_more?: boolean;
+  pagination_key?: string;
+  total?: number;
   filters_applied: {
     status?: string;
     agent_id?: string;
@@ -135,7 +143,11 @@ function parseDate(dateStr: string): ParsedDate {
   const date = new Date(dateStr);
 
   // Double-check the parsed date is valid
-  if (isNaN(date.getTime())) {
+  if (
+    isNaN(date.getTime()) ||
+    new Date(dateStr.slice(0, 10)).toISOString().slice(0, 10) !==
+      dateStr.slice(0, 10)
+  ) {
     throw new ValidationError(
       `Invalid date format: "${dateStr}". Use YYYY-MM-DD or ISO 8601 format.`,
     );
@@ -154,7 +166,11 @@ function validateSearchOptions(options: SearchOptions): {
 } {
   // Validate status
   const validStatuses = ["error", "ended", "ongoing"];
-  if (options.status && !validStatuses.includes(options.status)) {
+  if (options.agentId !== undefined && !options.agentId.trim())
+    throw new ValidationError("Empty --agent-id");
+  if (options.paginationKey !== undefined && !options.paginationKey.trim())
+    throw new ValidationError("Empty --pagination-key");
+  if (options.status !== undefined && !validStatuses.includes(options.status)) {
     throw new ValidationError(
       `Invalid status: "${options.status}". Valid options: ${validStatuses.join(", ")}`,
     );
@@ -262,6 +278,9 @@ async function searchTranscripts(
   };
 
   // Build filter_criteria object
+  if (options.paginationKey !== undefined)
+    apiParams.pagination_key = options.paginationKey;
+  if (options.includeTotal) apiParams.include_total = true;
   const filterCriteria: ApiFilterCriteria = {};
 
   // Status filter (API accepts enum filter object)
@@ -291,7 +310,7 @@ async function searchTranscripts(
   }
 
   // Fetch from API (all filtering is done server-side!)
-  const response = await client.call.list(apiParams as any);
+  const response = await client.call.list(apiParams);
   const responseItems = getCallItemsForValidation(response);
 
   // Validate response format with Zod
@@ -309,7 +328,9 @@ async function searchTranscripts(
   const requestedLimit = options.limit || DEFAULT_LIMIT;
 
   // Build result object
+  const { items: _items, ...pagination } = getPaginatedResult(response);
   const result = {
+    ...pagination,
     results: results,
     total_count: results.length,
     filters_applied: {
@@ -320,14 +341,6 @@ async function searchTranscripts(
       limit: requestedLimit,
     },
   };
-
-  // Warn if results might be truncated (hit the limit exactly)
-  if (results.length === requestedLimit && results.length > 0) {
-    console.warn(
-      `Warning: Results limited to ${results.length}. There may be additional results available. ` +
-        `Use --limit to increase (max: ${MAX_LIMIT}).`,
-    );
-  }
 
   return result;
 }
@@ -352,14 +365,13 @@ export async function searchTranscriptsCommand(
     // Apply field filtering if requested
     const output = options.fields
       ? {
+          ...searchResult,
           results: searchResult.results.map((r) =>
             filterFields(
               r,
               options.fields!.split(",").map((f) => f.trim()),
             ),
           ),
-          total_count: searchResult.total_count,
-          filters_applied: searchResult.filters_applied,
         }
       : searchResult;
 

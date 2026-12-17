@@ -359,6 +359,14 @@ Examples:
 transcripts
   .command("search")
   .description("Search transcripts with advanced filtering")
+  .option(
+    "--pagination-key <key>",
+    "Continue with the previous page's pagination_key and the same filters",
+  )
+  .option(
+    "--include-total",
+    "Request total matches; total_count counts this page only",
+  )
   .option("--status <status>", "Filter by call status (error, ended, ongoing)")
   .option("--agent-id <id>", "Filter by agent ID")
   .option(
@@ -384,6 +392,8 @@ Examples:
   )
   .action(async (options) => {
     await searchTranscriptsCommand({
+      paginationKey: options.paginationKey,
+      includeTotal: options.includeTotal,
       status: options.status,
       agentId: options.agentId,
       since: options.since,
