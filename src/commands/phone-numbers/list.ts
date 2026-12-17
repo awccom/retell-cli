@@ -16,7 +16,10 @@ import {
   getPaginatedItems,
   withPaginationMetadata,
 } from "../../services/paginated-response";
-import type { PhoneNumberListParams } from "retell-sdk/resources/phone-number";
+import type {
+  PhoneNumberListParams,
+  PhoneNumberListResponse,
+} from "retell-sdk/resources/phone-number";
 
 export interface ListPhoneNumbersOptions {
   limit?: string;
@@ -48,30 +51,38 @@ export async function listPhoneNumbersCommand(
     }
 
     const response = await client.phoneNumber.list(query);
-    const phoneNumbers = getPaginatedItems(response);
-
-    // Format for cleaner output
-    const formatted = phoneNumbers.map((pn) => ({
-      phone_number: pn.phone_number,
-      phone_number_pretty: pn.phone_number_pretty,
-      phone_number_type: pn.phone_number_type,
-      nickname: pn.nickname,
-      inbound_agents: pn.inbound_agents ?? [],
-      outbound_agents: pn.outbound_agents ?? [],
-    }));
-
-    // Apply field filtering if requested
-    const output = options.fields
-      ? filterFields(
-          formatted,
-          options.fields.split(",").map((f) => f.trim()),
-        )
-      : formatted;
-
-    outputJson(withPaginationMetadata(response, output));
+    outputPhoneNumberPage(response, options.fields);
   } catch (error) {
     handleSdkError(error);
   }
+}
+
+/** Use the same limited projection for unfiltered and filtered pages. */
+export function outputPhoneNumberPage(
+  response: PhoneNumberListResponse,
+  fields?: string,
+): void {
+  const phoneNumbers = getPaginatedItems(response);
+
+  // Format for cleaner output
+  const formatted = phoneNumbers.map((pn) => ({
+    phone_number: pn.phone_number,
+    phone_number_pretty: pn.phone_number_pretty,
+    phone_number_type: pn.phone_number_type,
+    nickname: pn.nickname,
+    inbound_agents: pn.inbound_agents ?? [],
+    outbound_agents: pn.outbound_agents ?? [],
+  }));
+
+  // Apply field filtering if requested
+  const output = fields
+    ? filterFields(
+        formatted,
+        fields.split(",").map((f) => f.trim()),
+      )
+    : formatted;
+
+  outputJson(withPaginationMetadata(response, output));
 }
 
 function throwValidation(message: string): never {
