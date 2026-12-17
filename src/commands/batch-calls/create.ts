@@ -5,6 +5,7 @@
  * Usage: retell batch-calls create --from-number <n> --tasks <path> [options]
  */
 
+import { validateHandbookConfig } from "../../services/handbook-config";
 import { getRetellClient } from "../../services/retell-client";
 import {
   outputJson,
@@ -39,6 +40,14 @@ export async function createBatchCallCommand(
       from_number: requireNonEmpty(options.fromNumber, "--from-number"),
       tasks: tasks as BatchCallCreateBatchCallParams["tasks"],
     };
+
+    for (const [index, task] of params.tasks.entries()) {
+      validateHandbookConfig(
+        task?.agent_override?.agent,
+        "voice",
+        `--tasks[${index}].agent_override.agent`,
+      );
+    }
 
     if (options.name) params.name = options.name;
 

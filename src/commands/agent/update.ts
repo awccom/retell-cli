@@ -10,6 +10,7 @@
  */
 
 import { readFileSync, existsSync } from "fs";
+import { validateHandbookConfig } from "../../services/handbook-config";
 import { getRetellClient } from "../../services/retell-client";
 import {
   outputJson,
@@ -45,8 +46,6 @@ export async function updateAgentCommand(
   agentId: string,
   options: UpdateAgentOptions,
 ): Promise<void> {
-  const client = getRetellClient();
-
   try {
     // Validate and check file exists
     validateFilePath(options.file);
@@ -81,6 +80,9 @@ export async function updateAgentCommand(
       );
       return;
     }
+
+    validateHandbookConfig(updateParams, "voice");
+    const client = getRetellClient();
 
     // Handle dry-run mode
     if (options.dryRun) {
