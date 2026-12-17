@@ -4,6 +4,7 @@
  * Requires a JSON body via --file.
  */
 
+import { migrateNodes } from "../../services/model-config";
 import { getRetellClient } from "../../services/retell-client";
 import {
   outputJson,
@@ -27,6 +28,7 @@ export async function createFlowComponentCommand(
       "--file",
     ) as unknown as ConversationFlowComponentCreateParams;
 
+    migrateNodes(body);
     const client = getRetellClient();
     const component = await client.conversationFlowComponent.create(body);
 

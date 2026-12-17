@@ -2,6 +2,7 @@
  * Flow Components Update Command
  */
 
+import { migrateNodes } from "../../services/model-config";
 import { getRetellClient } from "../../services/retell-client";
 import {
   outputJson,
@@ -31,6 +32,7 @@ export async function updateFlowComponentCommand(
     }
     const body = rawBody as unknown as ConversationFlowComponentUpdateParams;
 
+    migrateNodes(body);
     const client = getRetellClient();
     const component = await client.conversationFlowComponent.update(
       componentId,

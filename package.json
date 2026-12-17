@@ -54,7 +54,7 @@
   },
   "dependencies": {
     "commander": "^15.0.0",
-    "retell-sdk": "6.0.1",
+    "retell-sdk": "6.2.29",
     "zod": "^4.6.5"
   },
   "devDependencies": {

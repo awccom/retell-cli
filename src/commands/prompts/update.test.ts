@@ -670,7 +670,16 @@ describe("updatePromptsCommand", () => {
       { id: "two" },
     ];
     writeFileSync(join(agentDir, "global_prompt.md"), "local global");
-    writeFileSync(join(agentDir, "nodes.json"), JSON.stringify(nodes));
+    writeFileSync(
+      join(agentDir, "nodes.json"),
+      JSON.stringify([
+        {
+          ...nodes[0],
+          model_choice: { type: "cascading", model: "gpt-5.4-mini" },
+        },
+        nodes[1],
+      ]),
+    );
     vi.mocked(promptResolver.resolvePromptSource).mockResolvedValue({
       type: "conversation-flow",
       flowId: "flow_1",
@@ -694,7 +703,10 @@ describe("updatePromptsCommand", () => {
     await updatePromptsCommand(agentId, { source: baseDir });
     expect(mockClient.conversationFlow.update).toHaveBeenCalledWith("flow_1", {
       global_prompt: "local global",
-      nodes,
+      nodes: [
+        { ...nodes[0], model_config: { primary: { model: "gpt-5.4-mini" } } },
+        nodes[1],
+      ],
       version: 4,
     });
     expect(mockClient.llm.update).not.toHaveBeenCalled();

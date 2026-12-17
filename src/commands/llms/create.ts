@@ -5,6 +5,7 @@
  * Usage: retell llms create [--file <path>] [--general-prompt <str>] [options]
  */
 
+import { migrateLlm } from "../../services/model-config";
 import { getRetellClient } from "../../services/retell-client";
 import {
   outputJson,
@@ -48,14 +49,34 @@ export async function createLlmCommand(
         options.file,
         "--file",
       ) as unknown as LlmCreateParams;
+      migrateLlm(params);
     } else {
       params = {};
       if (options.generalPrompt !== undefined)
         params.general_prompt = options.generalPrompt;
-      if (options.model)
-        params.model = options.model as LlmCreateParams["model"];
-      if (options.s2sModel)
-        params.s2s_model = options.s2sModel as LlmCreateParams["s2s_model"];
+      if (options.model !== undefined && options.s2sModel !== undefined)
+        throwValidation("--model and --s2s-model are mutually exclusive");
+      if (options.model !== undefined) {
+        if (!options.model.trim()) throwValidation("--model must not be empty");
+        params.model_config = {
+          type: "cascading",
+          primary: {
+            model:
+              options.model as LlmCreateParams.CascadingModelConfig.Primary["model"],
+          },
+        };
+      }
+      if (options.s2sModel !== undefined) {
+        if (!options.s2sModel.trim())
+          throwValidation("--s2s-model must not be empty");
+        params.model_config = {
+          type: "s2s",
+          primary: {
+            model:
+              options.s2sModel as LlmCreateParams.S2SModelConfig.Primary["model"],
+          },
+        };
+      }
       if (options.startSpeaker) {
         if (!["user", "agent"].includes(options.startSpeaker))
           throwValidation("--start-speaker must be 'user' or 'agent'");

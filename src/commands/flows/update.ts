@@ -5,6 +5,7 @@
  * Usage: retell flows update <conversation_flow_id> --file <path> [--engine-version <number>]
  */
 
+import { migrateFlow } from "../../services/model-config";
 import { readFileSync, existsSync } from "fs";
 import { getRetellClient } from "../../services/retell-client";
 import {
@@ -56,6 +57,7 @@ export async function updateFlowCommand(
       flowUpdates.version = options.version;
     }
 
+    migrateFlow(flowUpdates);
     const client = getRetellClient();
 
     // Update the conversation flow
