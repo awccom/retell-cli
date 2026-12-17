@@ -299,10 +299,10 @@ retell agents create --file agent-config.json
 
 #### Agent handbooks (`handbook_config`)
 
-[Retell ends support for legacy handbook settings on December 23, 2026](https://docs.retellai.com/deprecation-notice/2026/12-23_legacy_handbook_config). The CLI rejects boolean entries and old names before sending a request, even for `agent update --dry-run`.
+[Retell ends support for legacy handbook settings on December 23, 2026](https://docs.retellai.com/deprecation-notice/2026/12-23_legacy_handbook_config). The CLI checks that `handbook_config` and each entry are JSON objects and rejects old names before sending a request, even for `agent update --dry-run`.
 
 - Replace `true` with `{}` to use Retell's prompt, or supply `{"custom_prompt": "Your instructions"}`. For `false`, omit that handbook from the object.
-- Rename `default_personality` to `customer_support` and `conversational_personality` to `conversational`.
+- Rename `default_personality` to `customer_support` and `conversational_personality` to `conversational`. If both names are present, compare their prompts and keep a single entry under the new name. Duplicate keys can silently overwrite a prompt.
 - On voice agents, set `"enable_colloquial_model": true` **alongside** `handbook_config` to preserve rewriting when migrating `conversational_personality: true`. Rewriting is independent of the handbooks. An explicit `false` keeps it off.
 
 **Updates replace the entire `handbook_config` object.** Include every handbook you want to keep and preserve its `custom_prompt` exactly, including `""` or `null`. Omit `handbook_config` itself to leave the current configuration unchanged.
